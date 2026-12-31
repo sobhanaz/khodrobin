@@ -9,6 +9,7 @@ import { countSet, filterHref, filterParamsOf, readFilters, type FilterState } f
 import FilterPanel from '@/components/FilterPanel';
 import IntentPanel from '@/components/IntentPanel';
 import ListingCard from '@/components/ListingCard';
+import MarketMatches from '@/components/market/MarketMatches';
 import SearchBox from '@/components/SearchBox';
 import { SearchEvidence } from '@/components/SearchEvidence';
 import TechDetail from '@/components/TechDetail';
@@ -124,9 +125,6 @@ export default function SearchResults({ mode = 'search' }: { mode?: 'search' | '
             بک‌اند جواب نداد. این دربارهٔ داده چیزی نمی‌گوید — نه اینکه
             نتیجه‌ای نبود؛ اصلاً چیزی پرسیده نشد.
           </p>
-          <p className="m-0 mt-2 text-[12.5px] text-ink-3 num" dir="ltr">
-            uvicorn webapp.api.main:app --reload
-          </p>
           <TechDetail message={err} />
         </div>
       )}
@@ -198,14 +196,15 @@ export default function SearchResults({ mode = 'search' }: { mode?: 'search' | '
 
           <IntentPanel intent={data.intent} />
 
-          {!data.status.served && mode === 'filter' && data.status.kind !== 'UNUSABLE' ? (
+          {mode === 'search' && <MarketMatches q={q} f={fs.f} />}
+
+          {!data.status.served && data.status.kind !== 'UNUSABLE' ? (
             <>
-              {/* The filter page asked for a filter, not for Nurbala's ranking,
-                  so the refusal is said in a line, not a panel: what follows
-                  is the listings that meet the filter, in the order chosen,
-                  and no estimate (D50). */}
+              {/* The refusal is said in a line, not a red panel: nothing broke,
+                  and what follows is what was asked for -- the listings that
+                  meet the question, in the order chosen, and no estimate (D50). */}
               <p className="m-0 text-[12.5px] leading-7 text-ink-3 max-w-[72ch]">
-                این فهرستِ آگهی‌هایی است که با فیلترها جور درمی‌آیند، به ترتیبی که انتخاب کردی؛
+                این فهرستِ آگهی‌هایی است که با آنچه خواستی جور درمی‌آیند، به ترتیبی که انتخاب کردی؛
                 رتبه‌بندی خود نوربالا روی این پیکره سرو نمی‌شود و برای هیچ خودرویی برآورد قیمتی
                 ساخته نمی‌شود.
               </p>
@@ -226,35 +225,16 @@ export default function SearchResults({ mode = 'search' }: { mode?: 'search' | '
                 {data.fault?.message && (
                   <TechDetail message={data.fault.message} />
                 )}
-                {/* Two different situations reach this panel and only one of
-                    them is "not an error". A corrupt artifact IS an error; it
-                    is merely being reported as a product state instead of a
-                    500, so the operator sees it. Saying «این یک خطا نیست»
-                    there would be false. */}
+                {/* Only a source that could not be read reaches this panel, and that
+                    IS an error; it is reported as a state, not a 500, so that
+                    whoever runs the site sees it. */}
                 <p className="m-0 mt-4 text-[12.5px] text-ink-3 max-w-[62ch]">
-                  {data.status.kind === 'UNUSABLE'
-                    ? 'این یک خطای واقعی است و به‌عمد به‌جای ۵۰۰ اینجا نشان '
-                      + 'داده می‌شود تا دیده شود. تا وقتی حل نشده، به داده‌ی '
-                      + 'ساختگی برنمی‌گردیم — بازگشت بی‌صدا از خودِ خطا بدتر '
-                      + 'است، چون سایت سالم به‌نظر می‌رسد.'
-                    : 'این یک خطا نیست. یک حالت محصول است: ادعا اجازه ندارد '
-                      + 'از شواهدش جلو بزند، پس آنچه هست را نشان می‌دهیم و '
-                      + 'آنچه نیست را نمی‌سازیم.'}
+                  این یک خطای واقعی است و به‌عمد به‌جای ۵۰۰ اینجا نشان داده می‌شود تا دیده شود. تا وقتی
+                  حل نشده، به داده‌ی ساختگی برنمی‌گردیم — بازگشت بی‌صدا از خودِ خطا بدتر است، چون سایت
+                  سالم به‌نظر می‌رسد.
                 </p>
               </section>
 
-              {/* TWO REASONS ARRIVE HERE AND ONLY ONE OF THEM WAS EVER SAID.
-                  The panel above explains why no RANKING is served — the
-                  estimator has not cleared the gate. It says nothing about
-                  whether any listing matched, and until the evidence had a
-                  branch for none an empty table simply rendered nothing at
-                  all: the page ended after the refusal. A reader then
-                  attributes the emptiness to the refusal, which is wrong and
-                  is the exact conflation the whole envelope exists to
-                  prevent. `run11` has no 206 in it; that is a fact about the
-                  corpus, not about the gate. SearchEvidence draws both
-                  branches, and the listings that could not be checked apart
-                  from the matches. */}
               <SearchEvidence data={data} />
             </>
           ) : (

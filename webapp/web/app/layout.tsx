@@ -2,15 +2,21 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import './globals.css';
+import AccountLink from '@/components/account/AccountLink';
+import BrandMark from '@/components/BrandMark';
 import CorpusBadge from '@/components/CorpusBadge';
 import ErrorReports from '@/components/ErrorReports';
 import { navItems } from '@/lib/nav';
+import { siteUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'نوربالا — تصمیم‌یار خرید خودروی کارکرده',
+  metadataBase: new URL(siteUrl()),
+  title: 'نوربالا — همه‌ی آگهی‌های یک خودرو، با نور کافی',
   description:
-    'نوربالا یک موتور جست‌وجو نیست؛ یک تصمیم‌یار است که هر عدد را همراه با درجه‌ی '
-    + 'شواهدش نشان می‌دهد و وقتی شواهد کافی نیست، توصیه نمی‌دهد.',
+    'آگهی‌های خودروی کارکرده از پنج سایت، کنار هم: همین خودرو کجا چند است، '
+    + 'هر عدد از کجا آمده، و کجا شواهد برای حرف زدن کم است.',
+  openGraph: { siteName: 'نوربالا', locale: 'fa_IR', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 // The seller links only where the deploy holder has turned them on (lib/nav.ts).
@@ -38,12 +44,9 @@ export default function RootLayout({
               from there they stand in one row as before. */}
           <div className="mx-auto max-w-[1100px] px-5 py-4 flex items-center
                           gap-x-5 gap-y-3 flex-wrap">
-            <Link href="/" className="order-1 flex items-baseline gap-3 no-underline">
-              <span className="font-mono text-[22px] font-medium tracking-[0.14em]
-                               text-accent">Nurbala</span>
-              <span className="text-[12px] text-ink-3 hidden sm:inline">
-                تصمیم‌یار خرید خودروی کارکرده
-              </span>
+            <Link href="/" className="order-1 flex items-center gap-2.5 no-underline">
+              <BrandMark />
+              <span className="text-[21px] font-bold text-ink">نوربالا</span>
             </Link>
 
             <nav className="order-3 xl:order-2 w-full xl:w-auto xl:mr-auto -mx-5 px-5
@@ -64,8 +67,9 @@ export default function RootLayout({
 
             {/* Persistent, on every screen. Not a title card — see
                 webapp/api/corpus.py and docs/DEMO_SCRIPT.md. */}
-            <div className="order-2 xl:order-3 mr-auto xl:mr-0">
+            <div className="order-2 xl:order-3 mr-auto xl:mr-0 flex items-center gap-2">
               <CorpusBadge />
+              <AccountLink />
             </div>
           </div>
         </header>
@@ -89,14 +93,17 @@ export default function RootLayout({
           <div className="mx-auto max-w-[1100px] px-5 py-7 text-[12.5px]
                           text-ink-3 flex flex-wrap gap-x-8 gap-y-2
                           justify-between">
-            <p className="m-0 max-w-[62ch]">
-              هیچ عددی در این سامانه بدون درجه‌ی شواهدش نمایش داده نمی‌شود.
-              وقتی برآوردگر از دروازه‌ی پذیرش عبور نکرده باشد، نوربالا رتبه‌بندی
-              را سرو نمی‌کند — شواهد را نشان می‌دهد و توصیه نمی‌دهد.{' '}
-              <Link href="/before-buying" className="text-ink-2">پیش از خرید ←</Link>
+            <p className="m-0 max-w-[62ch] leading-7">
+              هیچ عددی در نوربالا بدون درجه‌ی شواهدش نمایش داده نمی‌شود. وقتی
+              برآوردگر از دروازه‌ی پذیرش عبور نکرده باشد، رتبه‌بندی سرو نمی‌شود —
+              شواهد را نشان می‌دهد و توصیه نمی‌دهد. آگهی‌ها مال سایت‌های خودشان است
+              و هر کدام به صفحه‌ی اصلی‌اش لینک دارد.
             </p>
-            <p className="m-0 font-mono text-[11px] tracking-wider">
-              Nurbala · W0 tracking · W1 appraisal · W2 agents · W3 ranking · W4 ingest
+            <p className="m-0 flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/before-buying" className="text-ink-2">پیش از خرید</Link>
+              <Link href="/faq" className="text-ink-2">پرسش‌ها</Link>
+              <Link href="/contact" className="text-ink-2">تماس</Link>
+              <a href="https://github.com/sobhanaz/nurbala" className="text-ink-2 num" rel="noopener noreferrer">GitHub ↗</a>
             </p>
           </div>
         </footer>

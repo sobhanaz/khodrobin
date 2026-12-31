@@ -40,12 +40,12 @@ OUT = ROOT / "docs" / "readme"
 # lighter step of the accent's own ramp for the light scheme and a darker one
 # for the dark, each at 2:1 or more against its surface.
 SCHEMES = {
-    "light": {"surface": "#ffffff", "ink": "#0c0c0b", "ink2": "#55554e", "ink3": "#8b8b83",
-              "line": "#e5e5e1", "line2": "#d0d0ca", "accent": "#ef4a1e", "track": "#f29a7c",
-              "neutral": "#55554e"},
-    "dark": {"surface": "#131312", "ink": "#f5f5f2", "ink2": "#a9a9a1", "ink3": "#74746d",
-             "line": "#242422", "line2": "#34342f", "accent": "#ff6234", "track": "#7a321c",
-             "neutral": "#a9a9a1"},
+    "light": {"surface": "#ffffff", "ink": "#0b0d12", "ink2": "#4c5260", "ink3": "#7d8494",
+              "line": "#e2e5ec", "line2": "#ccd1db", "accent": "#1d4fd8", "track": "#f29a7c",
+              "neutral": "#4c5260"},
+    "dark": {"surface": "#111318", "ink": "#f3f5f9", "ink2": "#a5abb9", "ink3": "#71788a",
+             "line": "#21252e", "line2": "#303641", "accent": "#7ea2ff", "track": "#7a321c",
+             "neutral": "#a5abb9"},
 }
 FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 SOURCE_NAME = {"bama": "Bama", "khodro45": "Khodro45", "divar": "Divar", "sheypoor": "Sheypoor"}

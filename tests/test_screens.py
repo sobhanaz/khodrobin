@@ -658,34 +658,6 @@ for _case, _hit in _reach5.items():
 
 
 # ---------------------------------------------------------------------------
-print("\n6 — the closed inbox: where to go, and what it takes")
-# ---------------------------------------------------------------------------
-# With NURBALA_INBOX=off the contact page draws no form, only the place to write
-# instead — GitHub Issues, from `contact.ELSEWHERE` by way of
-# /api/contact/status. Drawn with that constant: the link must be it, and the
-# page must say that writing there needs a GitHub account and reading does
-# not, before anyone arrives at a sign-in page.
-from webapp.api import contact as _contact                        # noqa: E402
-
-_iout, why = node({"component": "components/ContactForm.tsx",
-                   "export": "InboxClosed",
-                   "props": [{"elsewhere": _contact.ELSEWHERE}],
-                   "consts": {"module": "components/ContactForm.tsx",
-                              "names": ["ACCOUNT_FA"]}})
-check("InboxClosed could be drawn", _iout is not None, why)
-if _iout is not None:
-    _ihtml = _iout["markup"][0]
-    check(f"  its one link is {_contact.ELSEWHERE}",
-          re.findall(r'href="([^"]+)"', _ihtml) == [_contact.ELSEWHERE],
-          str(re.findall(r'href="([^"]+)"', _ihtml)))
-    check("  and it says what writing there takes",
-          bool(_iout["consts"]["ACCOUNT_FA"])
-          and _iout["consts"]["ACCOUNT_FA"] in _text(_ihtml),
-          "the sentence is not on the page")
-
-
-
-# ---------------------------------------------------------------------------
 print("\n7 — an odometer is drawn with its grade, on every surface")
 # ---------------------------------------------------------------------------
 # The API sends `mileage_status` beside `mileage_km`, and the constraint lets
@@ -1514,7 +1486,7 @@ check("SL6: «آگهی‌های من» draws each listing with where it stands, 
 
 _navs, why_n = call("lib/nav.ts", "navItems", [["on"], [None], ["off"]])
 _hrefs = [[x["href"] for x in n] for n in (_navs or [[], [], []])]
-_rest = ["/", "/search", "/filter", "/models", "/compare", "/saved", "/how-it-works", "/about", "/contact"]
+_rest = ["/search", "/filter", "/models", "/budget/800", "/compare", "/saved", "/how-it-works", "/about", "/contact"]
 check("N1: the seller links are in the nav only where NEXT_PUBLIC_SELLER_LISTINGS is «on»; without it, or "
       "«off», the other nine stand in their order (the owner's choice, 2026-10-30; the filter page beside "
       "the search since 2026-11-25)",

@@ -40,14 +40,25 @@ const nextConfig = {
   // Next.js writes: the files the server needs and nothing else. Set only
   // there, so a build elsewhere -- Vercel's, CI's -- is as it was.
   ...(process.env.NURBALA_SITE_STANDALONE === '1' ? { output: 'standalone' } : {}),
-  // The API is FastAPI, served beside this app. In development it runs on
-  // 8000; in production nginx puts both behind one origin, so the rewrite
-  // keeps the client code writing /api/... in both places.
+  // Marketplaces' photos, by way of this origin: a visitor's browser asks no
+  // marketplace for anything, and only these hosts are ever fetched from here.
+  images: {
+    remotePatterns: ['**.divarcdn.com', '**.bama.ir', '**.hamrah-mechanic.com', '**.khodro45.com', '**.sheypoor.com']
+      .map((hostname) => ({ protocol: 'https', hostname })),
+    minimumCacheTTL: 86400,
+    deviceSizes: [640, 828],
+    imageSizes: [128, 260],
+  },
+  // Three services answer under /api. In production Caddy sends each its own
+  // (Caddyfile); these say the same thing where the site runs without it, the
+  // narrower paths first.
   async rewrites() {
-    return [{
-      source: '/api/:path*',
-      destination: `${process.env.NURBALA_API ?? 'http://127.0.0.1:8000'}/api/:path*`,
-    }];
+    const to = (name, port) => process.env[name] ?? `http://127.0.0.1:${port}`;
+    return [
+      { source: '/api/v1/:path*', destination: `${to('NURBALA_SEARCH_URL', 8080)}/api/v1/:path*` },
+      { source: '/api/auth/:path*', destination: `${to('NURBALA_AUTH_URL', 8081)}/api/auth/:path*` },
+      { source: '/api/:path*', destination: `${to('NURBALA_API', 8000)}/api/:path*` },
+    ];
   },
   async headers() {
     const production = process.env.NODE_ENV === 'production';

@@ -20,11 +20,12 @@ export function navItems(sellerListings: string | undefined): NavItem[] {
     ? [{ href: '/listings', fa: 'آگهی فروشنده‌ها' }, { href: '/sell', fa: 'ثبت آگهی' }]
     : [];
   return [
-    { href: '/', fa: 'خانه' },
     { href: '/search', fa: 'جست‌وجو' },
     // The filter page, as on Divar (the owner's choice of 2026-11-25).
     { href: '/filter', fa: 'فیلتر' },
     { href: '/models', fa: 'خودروها' },
+    // Whole millions of toman, a number people hold in their heads (app/budget).
+    { href: '/budget/800', fa: 'با بودجه' },
     { href: '/compare', fa: 'مقایسه' },
     { href: '/saved', fa: 'نشان‌شده‌ها' },
     ...seller,

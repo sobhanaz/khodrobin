@@ -1,7 +1,8 @@
-import SellerLogin from '@/components/SellerLogin';
+import { Suspense } from 'react';
+import LoginForm from '@/components/account/LoginForm';
 
-export const metadata = { title: 'ورود فروشنده — نوربالا' };
+export const metadata = { title: 'ورود — نوربالا', robots: { index: false } };
 
 export default function LoginPage() {
-  return <SellerLogin />;
+  return <Suspense><LoginForm /></Suspense>;
 }

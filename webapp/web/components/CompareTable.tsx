@@ -141,11 +141,11 @@ export default function CompareTable() {
       <div className="panel">
         <p className="eyebrow">مقایسه</p>
         <p className="m-0 text-[14px] text-ink-2">
-          خودرویی انتخاب نشده. از صفحه‌ی نتایج، دو تا چهار خودرو را تیک بزن و
-          «مقایسه کن» را بزن.
+          خودرویی انتخاب نشده. در پرونده‌ی هر آگهی «نشان کن» را بزن، بعد از صفحه‌ی
+          نشان‌شده‌ها تا چهار آگهی را کنار هم ببین.
         </p>
-        <Link href="/search" className="btn mt-4 inline-block">
-          برو به جست‌وجو
+        <Link href="/saved" className="btn mt-4 inline-block">
+          نشان‌شده‌ها
         </Link>
       </div>
     );

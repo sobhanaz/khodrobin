@@ -77,7 +77,7 @@ CATEGORIES = {
 }
 
 USER_AGENT = ("Nurbala-research/0.3 (used-car price research; "
-              "+https://github.com/sobhanaz/nurbala)")
+              "contact: https://github.com/sobhanaz/nurbala/issues)")
 
 # Politeness. These are floors, not targets.
 DELAY_MIN_S = 2.0

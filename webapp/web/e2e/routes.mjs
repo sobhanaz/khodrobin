@@ -26,7 +26,7 @@
 // NURBALA_API_LOG, and NURBALA_E2E_ADMIN_TOKEN names the operator's token, it also
 // walks the seller listings from end to end, as PHASE2_SETUP asks the owner
 // to on staging: a code that arrives and logs in, a car posted, approved in
-// /admin, on /listings, and its number shown. CI runs it on the tree (the
+// /operator, on /listings, and its number shown. CI runs it on the tree (the
 // e2e job) and on the two images before they are pushed (the images
 // workflow), where the log is a container's, written a moment after the
 // answer: the code is waited for.
@@ -44,8 +44,12 @@ const FILTERED = 'make=IKCO&year_min=1398&year_max=1404&price_max=4000000000&sor
 const ROUTES = [
   '/', `/search?q=${encodeURIComponent(Q)}`, `/search?q=${encodeURIComponent(Q)}&${FILTERED}`,
   '/filter', `/filter?${FILTERED}`, '/models', '/model/IKCO/Samand', '/compare', '/saved',
-  '/how-it-works', '/before-buying', '/about', '/contact', '/login', '/admin',
+  '/how-it-works', '/before-buying', '/about', '/contact', '/login', '/register', '/forgot', '/verify', '/faq',
+  '/budget/800', '/operator', '/seller-login',
 ];
+// A car's own page, by the key of whichever car the index holds best.
+const best = await fetch(`${SITE}/api/v1/search?q=&limit=1`).then((r) => r.json()).then((r) => r.result.specs[0]);
+ROUTES.push(`/car/${best.key}`);
 const VIEWS = [
   { name: 'desk, light', viewport: { width: 1280, height: 900 }, colorScheme: 'light' },
   { name: 'desk, dark', viewport: { width: 1280, height: 900 }, colorScheme: 'dark' },
@@ -133,6 +137,9 @@ async function visit(browser, view, path) {
     const u = new URL(r.url());
     if (u.origin !== ORIGIN || r.status() < 400) return;
     if (r.status() === 401 && u.pathname === '/api/account/me') return;
+    // A listing's photo goes when its ad does, and the marketplace's answer comes
+    // through our image route; the page says «بدون عکس».
+    if (u.pathname === '/_next/image') return;
     errors.push(`answered ${r.status()}: ${u.pathname}`);
   });
   page.on('console', (m) => {
@@ -165,6 +172,7 @@ async function visit(browser, view, path) {
     // a row of the evidence where it is not
     articles: document.querySelectorAll('article.panel, [data-listing]').length,
     runs: document.querySelectorAll('[data-source]').length,
+    specs: document.querySelectorAll('[data-spec]').length,
   }));
   if (seen.dir !== 'rtl') fail(where, `dir is ${seen.dir}`);
   if (seen.lang !== 'fa') fail(where, `lang is ${seen.lang}`);
@@ -209,7 +217,7 @@ async function sellerFlow(browser) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fail('the seller listings', `thrown: ${e.message}`));
   try {
-    await page.goto(`${SITE}/login`, { waitUntil: 'networkidle' });
+    await page.goto(`${SITE}/seller-login`, { waitUntil: 'networkidle' });
     await page.getByLabel('شماره‌ی همراه').fill(phone);
     const before = codeLines(phone).length;
     await page.getByRole('button', { name: 'بفرست' }).click();
@@ -232,7 +240,7 @@ async function sellerFlow(browser) {
     await page.waitForURL('**/my-listings');
 
     const admin = await ctx.newPage();
-    await admin.goto(`${SITE}/admin`, { waitUntil: 'networkidle' });
+    await admin.goto(`${SITE}/operator`, { waitUntil: 'networkidle' });
     await admin.getByLabel('توکن مدیریت').fill(ADMIN);
     await admin.getByRole('button', { name: 'در انتظار تأیید', exact: true }).click();
     await admin.getByRole('button', { name: 'در انتظار تأیید را باز کن' }).click();
@@ -268,11 +276,13 @@ if (at('desk, light', '/').ground === at('desk, dark', '/').ground) {
 }
 const panels = new Set(ROUTES.map((p) => at('desk, light', p).panel).filter(Boolean));
 if (panels.size !== 1) fail('the system', `the pages draw ${panels.size} kinds of panel: ${[...panels].join(' | ')}`);
-for (const p of ['/', '/admin', '/login', '/contact']) {
+for (const p of ['/', '/operator', '/login', '/contact']) {
   if (!at('desk, light', p).panel) fail('the system', `${p} draws no panel`);
 }
 const search = at('desk, light', `/search?q=${encodeURIComponent(Q)}`);
 if (search.articles < 1) fail('the search', `«${Q}» showed no listing`);
+if (search.specs < 1) fail('the search', `«${Q}» showed no car side by side`);
+if (at('desk, light', '/').specs < 1) fail('the landing page', 'showed no car');
 if (at('desk, light', '/model/IKCO/Samand').runs < 1) fail("a model's page", 'drew no history');
 
 const pages = ROUTES.length * VIEWS.length;
@@ -285,5 +295,5 @@ console.log(`${pages} page views, ${ROUTES.length} routes in ${VIEWS.length} vie
             `nothing wider than the screen, nothing from another origin, no error, nothing waiting on a module ` +
             `under an HTML element; the schemes two, ` +
             `the panel one, «${Q}» ${search.articles} listing(s) shown` +
-            (walked ? '; a seller logged in by code, posted, was approved in /admin, and the number was shown'
+            (walked ? '; a seller logged in by code, posted, was approved in /operator, and the number was shown'
                     : '; the seller listings not walked (no store, or no operator token)'));

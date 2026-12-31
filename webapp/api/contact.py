@@ -60,7 +60,7 @@ _EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 # alone, and Tecso-Dev/caro, which D68 named, is deleted
 # (docs/LEAVING_TECSO.md). Issues has to be on here before a deployment sends
 # anyone to it; that document's first step turns it on.
-ELSEWHERE = "https://github.com/sahandmusanezhad/caro/issues"
+ELSEWHERE = "https://github.com/sobhanaz/nurbala/issues"
 CLOSED_FA = ("صندوق پیام در این استقرار خاموش است، چون اینجا پیامی ماندگار "
              f"ذخیره نمی‌شود. پیامت را در GitHub Issues بنویس: {ELSEWHERE}")
 UNWRITABLE_FA = ("این استقرار نتوانست پیام را ذخیره کند، پس ثبت نشد. "

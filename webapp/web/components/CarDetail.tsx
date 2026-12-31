@@ -13,6 +13,7 @@ import {
   trimLabel,
 } from '@/lib/format';
 import SaveButton from '@/components/SaveButton';
+import ElsewhereForListing from '@/components/market/ElsewhereForListing';
 import TechDetail from '@/components/TechDetail';
 import TermBars from '@/components/TermBars';
 
@@ -217,8 +218,13 @@ export default function CarDetail({ id }: { id: string }) {
     return () => { alive = false; };
   }, [id]);
 
-  return <CarDetailView id={id} listingOutcome={listingOutcome}
-                        compareOutcome={compareOutcome} />;
+  const file = listingOutcome.k === 'ok' ? listingOutcome.body.listing : null;
+  return (
+    <div className="flex flex-col gap-6">
+      <CarDetailView id={id} listingOutcome={listingOutcome} compareOutcome={compareOutcome} />
+      {file?.url && isVehicleClass(file.product_class) && <ElsewhereForListing url={file.url} />}
+    </div>
+  );
 }
 
 /* The page, drawn from the two outcomes. Pure, like `ListingFile` below:

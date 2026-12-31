@@ -1,4 +1,8 @@
-name: nurbala
+# The project's name, the database's and its role's are the ones this server was
+# first set up with, when the site was called KhodroBin. They name the volumes
+# that hold people's accounts: a new name would start an empty database beside
+# them. Nothing here is shown to anybody.
+name: khodrobin
 
 services:
   caddy:
@@ -12,16 +16,16 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    depends_on: [api, web]
+    depends_on: [api, engine, web]
     restart: unless-stopped
 
   web:
     image: ghcr.io/${GHCR_OWNER}/nurbala-web:${TAG:-latest}
     environment:
-      # Server-side rendering talks to the Go service directly over the compose
-      # network; the browser calls the same origin and Caddy routes it.
-      NUXT_API_BASE: http://api:8080
-      NUXT_PUBLIC_API_BASE: ""
+      # A page drawn on the server asks the index over the compose network; the
+      # browser calls the same origin and Caddy routes it.
+      NURBALA_SEARCH_URL: http://api:8080
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://khodrobin.noxioai.com}
     expose:
       - "3000"
     depends_on: [api]
@@ -46,6 +50,28 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
+    restart: unless-stopped
+
+  # The evidence engine (nurbala/, webapp/api): models, a listing's file, compare,
+  # the filter, and what a sentence was read as. It serves the crawler's corpus and
+  # reads it again after each crawl.
+  engine:
+    image: ghcr.io/${GHCR_OWNER}/nurbala-engine:${TAG:-latest}
+    environment:
+      NURBALA_RUN: live
+      NURBALA_LIVE: /data/corpus.json
+      # Messages go to the accounts service, which has a database to keep them in.
+      NURBALA_INBOX: "off"
+      # Nothing but Caddy reaches this container.
+      NURBALA_TRUST_PROXY: "1"
+    volumes:
+      - indexdata:/data:ro
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
   ai:
@@ -99,7 +125,7 @@ services:
     image: ghcr.io/${GHCR_OWNER}/nurbala-auth:${TAG:-latest}
     environment:
       AUTH_ADDR: ":8081"
-      DATABASE_URL: postgres://nurbala:${POSTGRES_PASSWORD}@postgres:5432/nurbala?sslmode=disable
+      DATABASE_URL: postgres://khodrobin:${POSTGRES_PASSWORD}@postgres:5432/khodrobin?sslmode=disable
       JWT_SECRET: ${JWT_SECRET}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://khodrobin.noxioai.com}
       # Mail is optional at boot on purpose: without it the service still starts
@@ -129,13 +155,13 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: nurbala
+      POSTGRES_USER: khodrobin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: nurbala
+      POSTGRES_DB: khodrobin
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nurbala"]
+      test: ["CMD-SHELL", "pg_isready -U khodrobin"]
       interval: 10s
       timeout: 5s
       retries: 5

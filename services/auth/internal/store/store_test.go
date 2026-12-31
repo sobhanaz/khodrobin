@@ -68,6 +68,25 @@ func TestSchemaSurvivesASecondApply(t *testing.T) {
 	}
 }
 
+// Every purpose the handlers store a token under. The database has a list of its
+// own, and the day it lacked one, no verification mail went out and nothing failed
+// but a line in a log.
+func TestEveryTokenPurposeIsAccepted(t *testing.T) {
+	st, ctx := storetest.New(t), context.Background()
+	u, err := st.CreateUser(ctx, "purpose@nurbala.test", "h", nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, purpose := range []string{"verify_email", "verify_email_code", "reset_password"} {
+		if err := st.CreateToken(ctx, u.ID, purpose, "hash-"+purpose, time.Hour); err != nil {
+			t.Errorf("%s: %v", purpose, err)
+		}
+		if got, err := st.ConsumeToken(ctx, purpose, "hash-"+purpose); err != nil || got != u.ID {
+			t.Errorf("%s did not come back: %d, %v", purpose, got, err)
+		}
+	}
+}
+
 func TestConsentIsStampedOnlyWhenItIsGiven(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()

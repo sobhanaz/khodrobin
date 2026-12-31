@@ -1,11 +1,9 @@
-import AdminPanel from '@/components/AdminPanel';
+import AdminConsole from '@/components/account/AdminConsole';
 
-export const metadata = { title: 'مدیریت — نوربالا' };
+export const metadata = { title: 'مدیریت — نوربالا', robots: { index: false, follow: false } };
 
-/* Deliberately not linked from the site navigation. It is not a secret — the
-   token is what protects the data, and an unlisted URL protects nothing — but
-   a public nav link to an admin screen invites the wrong kind of attention for
-   no benefit to any visitor. */
+/* Linked only from an operator's own account page. The door is the accounts
+   service's: it answers anyone else 404. */
 export default function AdminPage() {
-  return <AdminPanel />;
+  return <AdminConsole />;
 }

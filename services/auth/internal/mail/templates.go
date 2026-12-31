@@ -7,9 +7,9 @@ import (
 )
 
 // Persian, RTL, and inline-styled — mail clients strip <style> blocks, so every
-// rule has to live on the element. The palette is the site's own tokens from
-// web/assets/css/main.css: bg #07080b, surface #11141c, ink #f4f6fa, accent
-// #ff2e4d, good #3ddc84, dims #a4adbe / #6b7488.
+// rule has to live on the element. The palette is the site's
+// high-beam blue on a dark card: bg #07080b, surface #11141c, ink #f4f6fa, accent
+// #2f5be8, good #3ddc84, dims #a4adbe / #6b7488.
 //
 // Two things a dark email has to declare or clients will "fix" it for you:
 // color-scheme (so Gmail/Apple don't invert the dark card into a light one)
@@ -36,12 +36,12 @@ const shellTmpl = `<!doctype html>
       <div style="padding:28px">
         <div style="margin-bottom:22px">
           <span style="display:inline-block;width:28px;height:28px;border-radius:8px;
-               background:#ff2e4d;color:#ffffff;font-size:16px;font-weight:800;
-               text-align:center;line-height:28px;vertical-align:middle">خ</span>
+               background:#2f5be8;color:#ffffff;font-size:16px;font-weight:800;
+               text-align:center;line-height:28px;vertical-align:middle">ن</span>
           <span style="display:inline-block;font-size:19px;font-weight:900;color:#f4f6fa;
                vertical-align:middle;margin-right:9px">نوربالا</span>
-          <div style="font-size:12px;color:#6b7488;margin-top:6px">ترب برای خودروی دست‌دوم</div>
-          <div style="height:3px;width:44px;background:#ff2e4d;border-radius:2px;margin-top:14px"></div>
+          <div style="font-size:12px;color:#6b7488;margin-top:6px">همه‌ی آگهی‌های یک خودرو، با نور کافی</div>
+          <div style="height:3px;width:44px;background:#2f5be8;border-radius:2px;margin-top:14px"></div>
         </div>
         %s
         <hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:24px 0">
@@ -71,7 +71,7 @@ func button(href, label string) string {
 	h := template.HTMLEscapeString(href)
 	return fmt.Sprintf(`<div style="text-align:center;margin-top:6px">
   <a href="%s" target="_blank" rel="noopener" style="display:inline-block;
-       background:#ff2e4d;color:#ffffff;text-decoration:none;font-size:14px;
+       background:#2f5be8;color:#ffffff;text-decoration:none;font-size:14px;
        font-weight:700;padding:12px 26px;border-radius:12px;line-height:1.4">%s</a>
   <div style="margin-top:12px;font-size:12px">
     <a href="%s" style="color:#a4adbe;text-decoration:underline">یا این لینک را در مرورگر باز کن</a>
@@ -266,7 +266,7 @@ func ConfirmSubscription(confirmLink, unsubscribeLink string) (string, string) {
 func PriceAlert(carName, query string, oldMedian, newMedian int64, link string) (string, string) {
 	dir, colour := "کاهش", "#3ddc84"
 	if newMedian > oldMedian {
-		dir, colour = "افزایش", "#ff2e4d"
+		dir, colour = "افزایش", "#2f5be8"
 	}
 	pct := 0.0
 	if oldMedian != 0 {

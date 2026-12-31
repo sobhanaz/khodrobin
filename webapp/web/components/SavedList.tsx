@@ -47,6 +47,12 @@ export default function SavedList() {
           خودرو، «نشان کن» را بزن.
         </p>
       )}
+      {kept.filter((k) => k.listing).length > 1 && (
+        <Link className="btn self-start no-underline"
+              href={`/compare?ids=${kept.filter((k) => k.listing).slice(0, 4).map((k) => encodeURIComponent(k.id)).join(',')}`}>
+          این‌ها را کنار هم ببین
+        </Link>
+      )}
       {kept.length > 0 && (
         <ul className="m-0 p-0 list-none flex flex-col tiles">
           {kept.map((k) => (

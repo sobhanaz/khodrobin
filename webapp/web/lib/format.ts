@@ -272,9 +272,10 @@ export const MODEL_FA: Record<string, string> = {
 const TRIM_FA: Record<string, string> = {
   basic: 'ساده', sedan: 'صندوق‌دار', hatchback: 'هاچ‌بک',
   manual: 'دنده‌ای', automatic: 'اتوماتیک', plus: 'پلاس',
+  turbo: 'توربو', panorama: 'پانوراما', full: 'فول',
 };
 const TRIM_CODE = new Set(['se', 'ex', 'sx', 'le', 'lx', 'gx', 'tu5', 'lmt',
-                           'ex7', 's', 'r']);
+                           'ex7', 's', 'r', 'elx', 'glx', 'slx', 'xu7', 'xu7p', 'ef7']);
 
 export function trimLabel(trim: string | null | undefined): string {
   if (!trim) return 'ثبت‌نشده';

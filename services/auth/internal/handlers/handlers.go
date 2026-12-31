@@ -880,7 +880,7 @@ func (a *API) createSearch(w http.ResponseWriter, r *http.Request, c *tokens.Cla
 	// search and threshold the alert will later fire with.
 	if in.AlertPct != nil {
 		pct, email := *in.AlertPct, c.Email
-		resultsLink := a.baseURL + "/?q=" + url.QueryEscape(saved.Query)
+		resultsLink := a.baseURL + "/search?q=" + url.QueryEscape(saved.Query)
 		go func() {
 			subject, body := appmail.SavedSearchCreated(saved.Query, pct, resultsLink)
 			if err := a.mailer.Send(email, subject, body); err != nil {

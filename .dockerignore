@@ -1,21 +1,18 @@
-# What the API's image is built from is listed in Dockerfile, file by file;
-# this keeps the rest out of the build context, and above all anything a
+# The engine's and the crawler's images are built from here and copy what they
+# need by name; this keeps the rest out of the context, and above all anything a
 # machine holds that the repository does not publish.
 .git
+.claude
 **/__pycache__
 **/*.pyc
+**/node_modules
+**/.next
 .venv
-venv
+**/.venv
 .env
 .env.*
-data/snapshots
-data/transcripts
-data/queue
-data/raw
-data/observations
-data/inbox
-data/catalog.sqlite3
-data/store.sqlite3
-webapp/web/node_modules
-webapp/web/.next
-webapp/web/tsconfig.tsbuildinfo
+data/*
+!data/corpora
+!data/seed
+data/seed/corpus.json
+services/api/data

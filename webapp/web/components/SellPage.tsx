@@ -15,7 +15,7 @@ export default function SellPage({ editId }: { editId?: number }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    sellerApi.me().then((r) => { if (r.status === 401) router.replace('/login'); else setReady(r.ok); });
+    sellerApi.me().then((r) => { if (r.status === 401) router.replace('/seller-login'); else setReady(r.ok); });
     api.models()
       .then((d) => setPairs(d.models.filter((m) => m.make).map((m) => ({ make: m.make as string, model: m.model }))))
       .catch(() => setPairs([]));

@@ -74,9 +74,10 @@
 
 /* NEUTRAL GROUND, ONE SHARP ACCENT.
  *
- * The greys are not pure. They carry a faint warm bias toward the accent,
- * because a mathematically neutral grey beside a saturated orange reads as
- * inherited rather than chosen.
+ * The accent is the blue of a dashboard's high-beam lamp, the only blue light
+ * there and the site's name: «نوربالا». The greys carry a faint cool bias
+ * toward it, because a mathematically neutral grey beside a saturated colour
+ * reads as inherited rather than chosen.
  *
  * `--accent` is spent in three places and nowhere else: the control that
  * performs an action, the one figure a screen is actually about, and the
@@ -91,13 +92,13 @@
  * hue — on a neutral page that difference is what survives.
  */
 :root {
-  --ground:#fafaf8; --surface:#ffffff; --sunk:#f3f3f0;
-  --ink:#0c0c0b; --ink-2:#55554e; --ink-3:#8b8b83;
-  --line:#e5e5e1; --line-2:#d0d0ca;
-  --accent:#ef4a1e; --accent-soft:#fdebe4;
+  --ground:#f8f9fb; --surface:#ffffff; --sunk:#f0f2f6;
+  --ink:#0b0d12; --ink-2:#4c5260; --ink-3:#7d8494;
+  --line:#e2e5ec; --line-2:#ccd1db;
+  --accent:#1d4fd8; --accent-soft:#e6ecfd;
   --warn:#96670c; --warn-soft:#faf0d9;
   --bad:#b02113; --bad-soft:#fae5e1;
-  --good:#0c0c0b; --good-soft:#f3f3f0;
+  --good:#0b0d12; --good-soft:#f0f2f6;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --fa:"Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme: light dark;
@@ -105,24 +106,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground:#0a0a09; --surface:#131312; --sunk:#1b1b19;
-    --ink:#f5f5f2; --ink-2:#a9a9a1; --ink-3:#74746d;
-    --line:#242422; --line-2:#34342f;
-    --accent:#ff6234; --accent-soft:#2d1409;
+    --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+    --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+    --line:#21252e; --line-2:#303641;
+    --accent:#7ea2ff; --accent-soft:#101a33;
     --warn:#d9a441; --warn-soft:#2b2110;
     --bad:#f0776c; --bad-soft:#2d1512;
-    --good:#f5f5f2; --good-soft:#242422;
+    --good:#f3f5f9; --good-soft:#21252e;
   }
 }
 
 :root[data-theme="dark"] {
-  --ground:#0a0a09; --surface:#131312; --sunk:#1b1b19;
-  --ink:#f5f5f2; --ink-2:#a9a9a1; --ink-3:#74746d;
-  --line:#242422; --line-2:#34342f;
-  --accent:#ff6234; --accent-soft:#2d1409;
+  --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+  --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+  --line:#21252e; --line-2:#303641;
+  --accent:#7ea2ff; --accent-soft:#101a33;
   --warn:#d9a441; --warn-soft:#2b2110;
   --bad:#f0776c; --bad-soft:#2d1512;
-  --good:#f5f5f2; --good-soft:#242422;
+  --good:#f3f5f9; --good-soft:#21252e;
 }
 
 html { direction: rtl; }
@@ -173,12 +174,12 @@ body {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body {
-    --glow-1: 24%; --glow-2: 20%; --glow-3: 12%; --glow-4: 7%;
+    --glow-1: 16%; --glow-2: 12%; --glow-3: 8%; --glow-4: 6%;
   }
 }
 
 :root[data-theme="dark"] body {
-  --glow-1: 24%; --glow-2: 20%; --glow-3: 12%; --glow-4: 7%;
+  --glow-1: 16%; --glow-2: 12%; --glow-3: 8%; --glow-4: 6%;
 }
 
 /* Two classes, and using the wrong one is a visible bug rather than a matter
@@ -301,7 +302,7 @@ body {
     background: var(--accent);
     background: linear-gradient(180deg,
       color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
-    color: #fff;
+    color: var(--surface);
     box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
   }
 }

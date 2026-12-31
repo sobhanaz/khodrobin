@@ -61,7 +61,7 @@ export default function MyListings() {
 
   const load = useCallback(() => {
     sellerApi.mine().then((r) => {
-      if (r.status === 401) { router.replace('/login'); return; }
+      if (r.status === 401) { router.replace('/seller-login'); return; }
       setItems(r.data?.listings ?? []);
     });
   }, [router]);

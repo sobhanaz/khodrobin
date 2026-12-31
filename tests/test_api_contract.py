@@ -954,14 +954,10 @@ print("\n12 — the contact inbox keeps a message, or refuses it and says where"
 # never on data/inbox/.
 from webapp.api import contact as contact_mod                      # noqa: E402
 
-# Where it sends people is the address the owner decides. D68 named the
-# Issues of Tecso-Dev/caro, where the code lived then; on 2026-11-21 the owner
-# chose this repository's, on the owner's account, where nurbala is alone since
-# (docs/LEAVING_TECSO.md). Every other check here holds the status and the
-# 503s to ELSEWHERE, which is to say to itself, so pointing it at another
-# repository turned nothing red. This holds it to that address.
-check("ELSEWHERE is sahandmusanezhad/caro's Issues, the owner's choice of 2026-11-21 in place of D68's",
-      contact_mod.ELSEWHERE == "https://github.com/sahandmusanezhad/caro/issues",
+# Every other check here holds the status and the 503s to ELSEWHERE, which is to
+# say to itself, so pointing it at another repository turned nothing red. This
+# holds it to this project's own.
+check("ELSEWHERE is this repository's Issues", contact_mod.ELSEWHERE == "https://github.com/sobhanaz/nurbala/issues",
       contact_mod.ELSEWHERE)
 
 _kept = (contact_mod.INBOX, contact_mod.MESSAGES, os.environ.get("NURBALA_INBOX"))
