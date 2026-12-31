@@ -22,6 +22,7 @@ CITIES = os.getenv("CRAWL_CITIES", "tehran mashhad isfahan shiraz tabriz").split
 PAGES = os.getenv("CRAWL_PAGES", "30")
 RAW = os.getenv("CRAWL_RAW", "/data/raw/listings.jsonl")
 INDEX = os.getenv("CRAWL_INDEX", "/data/index.json")
+CORPUS = os.getenv("CRAWL_CORPUS", "/data/corpus.json")
 EXPLANATIONS = os.getenv("CRAWL_EXPLANATIONS", "/data/explanations.json")
 HISTORY = os.getenv("CRAWL_HISTORY", "/data/history.json")
 DETAILS = os.getenv("CRAWL_DETAILS", "/data/details.json")
@@ -55,6 +56,14 @@ def bootstrap() -> None:
     raw.parent.mkdir(parents=True, exist_ok=True)
     raw.write_bytes(seed.read_bytes())
     log(f"seeded {RAW} from {SEED} ({raw.stat().st_size / 1e6:.1f} MB)")
+
+
+def build_corpus() -> None:
+    """The same rows for the evidence engine, right after the index, so the two
+    halves of the site read one crawl. A failure leaves the last good corpus."""
+    rc = run([sys.executable, "build_corpus.py", "--raw", RAW, "--out", CORPUS])
+    if rc != 0:
+        log(f"corpus build exited {rc}; the engine keeps serving the previous one")
 
 
 def record_history() -> None:
@@ -105,6 +114,7 @@ def rebuild_only() -> None:
     if rc != 0:
         log(f"startup rebuild failed ({rc}); the API keeps serving the previous index")
         return
+    build_corpus()
     record_history()
     enrich_details()
     warm_explanations()
@@ -119,6 +129,7 @@ def cycle() -> None:
     if rc != 0:
         log(f"index build failed ({rc}); the API keeps serving the previous index")
         return
+    build_corpus()
     record_history()
     enrich_details()
     # Explanations take ~10s each on CPU, which is fine here and unacceptable in

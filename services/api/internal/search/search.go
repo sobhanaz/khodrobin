@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 // Intent is what we believe the user asked for. Every field is optional: an

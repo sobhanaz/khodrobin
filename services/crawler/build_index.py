@@ -46,7 +46,8 @@ SOURCE_FA = {"divar": "دیوار", "bama": "باما", "hamrah": "همراه‌
 GEARBOX_FA = {"at": "اتوماتیک", "mt": "دنده‌ای", "na": None}
 
 
-def build(raw_path: pathlib.Path) -> dict:
+def newest_rows(raw_path: pathlib.Path) -> tuple[list[dict], int]:
+    """Every ad once, as last seen, and how many rows were captured."""
     rows = []
     with raw_path.open(encoding="utf-8") as fh:
         for line in fh:
@@ -69,9 +70,12 @@ def build(raw_path: pathlib.Path) -> dict:
     newest: dict[tuple[str, str], dict] = {}
     for row in sorted(rows, key=lambda r: r.get("fetched_at") or ""):
         newest[(row["source"], str(row["source_id"]))] = row
-    captured = len(rows)
-    duplicates_collapsed = captured - len(newest)
-    rows = list(newest.values())
+    return list(newest.values()), len(rows)
+
+
+def build(raw_path: pathlib.Path) -> dict:
+    rows, captured = newest_rows(raw_path)
+    duplicates_collapsed = captured - len(rows)
 
     groups: dict[str, list[dict]] = defaultdict(list)
     resolved = unresolved = 0

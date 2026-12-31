@@ -13,11 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sobhanaz/khodrobin/auth/internal/alerts"
-	"github.com/sobhanaz/khodrobin/auth/internal/handlers"
-	"github.com/sobhanaz/khodrobin/auth/internal/mail"
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
-	"github.com/sobhanaz/khodrobin/auth/internal/tokens"
+	"github.com/sobhanaz/nurbala/auth/internal/alerts"
+	"github.com/sobhanaz/nurbala/auth/internal/handlers"
+	"github.com/sobhanaz/nurbala/auth/internal/mail"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
+	"github.com/sobhanaz/nurbala/auth/internal/tokens"
 )
 
 func main() {
@@ -64,14 +64,14 @@ func main() {
 		baseURL = "https://khodrobin.noxioai.com"
 	}
 
-	api := handlers.New(st, tokens.NewIssuer(secret, "khodrobin"), mailer, baseURL, log)
+	api := handlers.New(st, tokens.NewIssuer(secret, "nurbala"), mailer, baseURL, log)
 	mux := http.NewServeMux()
 	api.Routes(mux)
 
 	// The watcher re-runs saved searches against the search service. Default
 	// matches the compose network; the interval is longer than the 3h crawl
 	// because running more often than the data changes cannot find anything.
-	searchAPI := os.Getenv("KHODROBIN_API_URL")
+	searchAPI := os.Getenv("NURBALA_API_URL")
 	if searchAPI == "" {
 		searchAPI = "http://api:8080"
 	}

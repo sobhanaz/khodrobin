@@ -23,7 +23,7 @@ type explainClient struct {
 }
 
 func newExplainClient() *explainClient {
-	base := os.Getenv("KHODROBIN_AI_URL")
+	base := os.Getenv("NURBALA_AI_URL")
 	if base == "" {
 		base = "http://ai:8000"
 	}

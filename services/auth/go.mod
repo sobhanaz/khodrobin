@@ -1,4 +1,4 @@
-module github.com/sobhanaz/khodrobin/auth
+module github.com/sobhanaz/nurbala/auth
 
 go 1.25.0
 

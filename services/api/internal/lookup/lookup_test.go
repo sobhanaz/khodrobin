@@ -3,7 +3,7 @@ package lookup
 import (
 	"testing"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 // One real URL shape per source, taken from what the crawler actually stores.

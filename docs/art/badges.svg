@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 44" width="1280" height="44" role="img" aria-label="SITE NEXT.JS, ENGINE PYTHON, SEARCH GO, LICENCE MIT">
+<style>
+.sans { font-family: -apple-system, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; } .mono { font-family: 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; } .fa { font-family: Vazirmatn, Tahoma, 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', sans-serif; }
+.run { animation: run 9s linear infinite; } @keyframes run { to { stroke-dashoffset: -1000; } }
+.live { animation: live 1.6s ease-in-out infinite; } @keyframes live { 50% { opacity: .25; } }
+.float { animation: float 5s ease-in-out infinite; } @keyframes float { 50% { transform: translateY(-9px); } }
+.caret { animation: caret 1s step-end infinite; } @keyframes caret { 50% { opacity: 0; } }
+.land { animation: land .7s cubic-bezier(.2,.9,.3,1.2) both; } @keyframes land { from { transform: translateY(-40px); } }
+.show { animation: show .5s ease-out both; } @keyframes show { from { opacity: .4; } }
+.streak { animation: streak 8s linear infinite; } @keyframes streak { from { transform: translateX(1300px); } to { transform: translateX(-1400px); } }
+.glow { animation: glow 4s ease-in-out infinite; } @keyframes glow { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style>
+<defs></defs>
+<text class="mono" x="332.6" y="28.0" font-size="13.5" font-weight="600" fill="#94a3b8" text-anchor="end" letter-spacing="2" xml:space="preserve" >SITE</text><rect x="345" y="6" width="111" height="32" rx="5" fill="#2f6bff"/><text class="mono" x="400.2" y="28.0" font-size="14.5" font-weight="800" fill="#0a0e1a" text-anchor="middle" letter-spacing="1.5" xml:space="preserve" >NEXT.JS</text><text class="mono" x="546.2" y="28.0" font-size="13.5" font-weight="600" fill="#94a3b8" text-anchor="end" letter-spacing="2" xml:space="preserve" >ENGINE</text><rect x="558" y="6" width="100" height="32" rx="5" fill="#7ea2ff"/><text class="mono" x="608.0" y="28.0" font-size="14.5" font-weight="800" fill="#0a0e1a" text-anchor="middle" letter-spacing="1.5" xml:space="preserve" >PYTHON</text><text class="mono" x="748.2" y="28.0" font-size="13.5" font-weight="600" fill="#94a3b8" text-anchor="end" letter-spacing="2" xml:space="preserve" >SEARCH</text><rect x="760" y="6" width="53" height="32" rx="5" fill="#2f6bff"/><text class="mono" x="786.8" y="28.0" font-size="14.5" font-weight="800" fill="#0a0e1a" text-anchor="middle" letter-spacing="1.5" xml:space="preserve" >GO</text><text class="mono" x="914.2" y="28.0" font-size="13.5" font-weight="600" fill="#94a3b8" text-anchor="end" letter-spacing="2" xml:space="preserve" >LICENCE</text><rect x="926" y="6" width="65" height="32" rx="5" fill="#7ea2ff"/><text class="mono" x="958.6" y="28.0" font-size="14.5" font-weight="800" fill="#0a0e1a" text-anchor="middle" letter-spacing="1.5" xml:space="preserve" >MIT</text>
+</svg>

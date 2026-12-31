@@ -1,3 +1,14 @@
+# What a change has to pass before it merges.
+#
+#   engine    the evidence engine's suites, its API's and the site's screens
+#             (tests/run_all.py). A suite skipped for a missing package fails the
+#             job: skipped is not passed.
+#   services  the crawler, the explanation guard, the search and the accounts
+#   database  the suites that touch a database, once more on a real Postgres
+#   site      types, lint and the production build
+#   evals     how well a Persian sentence is read, graded on a running API
+#   stack     every image built, the whole site started behind Caddy as the server
+#             runs it, and every key route walked in a browser
 name: ci
 
 on:
@@ -8,150 +19,172 @@ on:
 permissions:
   contents: read
 
-jobs:
-  api:
-    name: api (go)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
-          cache-dependency-path: services/api/go.sum
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12' 
-      - name: gofmt
-        working-directory: services/api
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - name: vet
-        working-directory: services/api
-        run: go vet ./...
-      - name: test
-        working-directory: services/api
-        run: go test -race -cover ./...
-      - name: Build search index (the API embeds it, so CI must build it too)
-        run: |
-          pip install -q -r services/crawler/requirements.txt
-          python services/crawler/build_index.py \
-            --raw data/seed/listings.seed.jsonl \
-            --out services/api/data/index.json
-      - name: build
-        working-directory: services/api
-        run: go build ./...
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
-  crawler:
-    name: crawler (python)
+jobs:
+  engine:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: services/crawler/requirements.txt
-      - name: install
-        working-directory: services/crawler
-        run: pip install -r requirements.txt pytest
-      - name: test
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: webapp/requirements.txt}
+      - uses: actions/setup-node@v7
+        with: {node-version: 22, cache: npm, cache-dependency-path: webapp/web/package-lock.json}
+      - run: pip install numpy scipy httpx -r webapp/requirements.txt
+      - run: npm ci --no-audit --no-fund
+        working-directory: webapp/web
+      - name: Every suite
+        run: |
+          python tests/run_all.py | tee run_all.log
+          test "${PIPESTATUS[0]}" = 0
+          if grep -q "did NOT run" run_all.log; then echo "::error::a suite was skipped; skipped is not passed"; exit 1; fi
+
+  services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The accounts' rules are written in SQL, so their tests talk to a server.
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: nurbala, POSTGRES_DB: nurbala, POSTGRES_HOST_AUTH_METHOD: trust}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U nurbala" --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with: {go-version: "1.25", cache-dependency-path: "services/*/go.sum"}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: "services/*/requirements.txt"}
+      # numpy for one test alone: it reads the crawler's corpus with the engine's reader.
+      - run: pip install pytest numpy -r services/crawler/requirements.txt -r services/ai/requirements.txt
+      - name: Crawler
         working-directory: services/crawler
         run: python -m pytest -q
-
-  caddy:
-    name: caddyfile
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # A malformed Caddyfile took production down once: Caddy crash-looped
-      # while every other container reported healthy, so nothing failed except
-      # the smoke test at the very end. Validate it before it can ship.
-      - name: validate
+      - name: Explanation guard
+        working-directory: services/ai
+        run: python -m pytest -q tests
+      - name: Search and accounts
+        env:
+          TEST_DATABASE_URL: postgres://nurbala@localhost:5432/nurbala?sslmode=disable
         run: |
-          docker run --rm \
-            -e DOMAINS="example.com" \
-            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          for s in services/api services/auth; do
+            (cd $s && test -z "$(gofmt -l .)" && go vet ./... && go test -race -cover -p 1 ./...)
+          done
 
-  web:
-    name: web (nuxt)
+  database:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: nurbala, POSTGRES_DB: nurbala, POSTGRES_HOST_AUTH_METHOD: trust}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U nurbala" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PG: postgresql://nurbala@localhost:5432
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: pnpm
-          cache-dependency-path: services/web/pnpm-lock.yaml
-      - name: install
-        working-directory: services/web
-        run: pnpm install --frozen-lockfile
-      - name: build
-        working-directory: services/web
-        run: pnpm run build
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: webapp/requirements.txt}
+      - run: pip install numpy scipy httpx -r webapp/requirements.txt
+      # Each suite refuses a database that already holds its tables.
+      - name: Empty databases
+        run: for db in store catalog api_catalog shared; do psql "$PG/nurbala" -c "CREATE DATABASE $db"; done
+      - run: NURBALA_TEST_STORE_URL=$PG/store python tests/test_store.py
+      - run: NURBALA_TEST_CATALOG_URL=$PG/catalog python tests/test_catalog.py
+      - run: NURBALA_TEST_API_CATALOG_URL=$PG/api_catalog python tests/test_api_contract.py
+      - name: The seller store and the catalog in one database
+        run: |
+          NURBALA_TEST_STORE_URL=$PG/shared python tests/test_store.py
+          NURBALA_TEST_CATALOG_URL=$PG/shared python tests/test_catalog.py
 
-  eval:
-    name: evals (query understanding)
+  site:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: {working-directory: webapp/web}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 22, cache: npm, cache-dependency-path: webapp/web/package-lock.json}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
-          cache-dependency-path: services/api/go.sum
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Build the index from the seed snapshot
-        run: |
-          pip install -q -r services/crawler/requirements.txt
-          python services/crawler/build_index.py \
-            --raw data/seed/listings.seed.jsonl \
-            --out services/api/data/index.json
-
-      # The harness grades a live endpoint on purpose, so CI has to start one.
-      # This is the point: it exercises the same path a user hits, not a parser
-      # in isolation.
+        with: {go-version: "1.25", cache-dependency-path: services/api/go.sum}
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install -q -r services/ai/requirements.txt && make seed
+      # The harness grades a live endpoint on purpose: the same path a person hits,
+      # not a parser alone.
       - name: Start the API
         working-directory: services/api
         run: |
           go build -o /tmp/api ./cmd/api
-          KHODROBIN_INDEX=data/index.json KHODROBIN_ADDR=:8080 /tmp/api &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:8080/healthz >/dev/null && exit 0
-            sleep 1
-          done
-          echo "::error::API did not become healthy"; exit 1
-
-      - name: Grade query understanding
-        run: |
-          pip install -q -r services/ai/requirements.txt
-          make eval API=http://localhost:8080
-
+          NURBALA_INDEX=data/index.json NURBALA_ADDR=:8080 /tmp/api &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/healthz >/dev/null && exit 0; sleep 1; done
+          exit 1
+      - run: make eval API=http://localhost:8080
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: eval-reports
-          path: services/ai/evals/report_*.json
+        with: {name: eval-reports, path: services/ai/evals/report_*.json}
 
-  auth:
-    name: auth (go)
+  stack:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.25'
-          cache-dependency-path: services/auth/go.sum
-      - name: gofmt
-        working-directory: services/auth
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - name: vet
-        working-directory: services/auth
-        run: go vet ./...
-      - name: test
-        working-directory: services/auth
-        run: go test -race -cover ./...
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v7
+        with: {node-version: 22}
+      # A malformed Caddyfile took production down once while every other container
+      # said it was healthy. Read it with the server's own shape of DOMAINS too.
+      - name: The Caddyfile, as the server reads it
+        run: docker run --rm -e DOMAINS="example.com www.example.com" -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: The server's compose file reads
+        run: DOMAINS=x GHCR_OWNER=x POSTGRES_PASSWORD=x JWT_SECRET=x docker compose -f docker-compose.prod.yml config -q
+      - name: The images only the server runs
+        run: |
+          docker build -q -f services/crawler/Dockerfile -t nurbala-crawler .
+          docker build -q -t nurbala-ai services/ai
+          docker run --rm --entrypoint python nurbala-crawler -c "import build_corpus, run, enrich_details"
+          docker run --rm --entrypoint python nurbala-crawler build_corpus.py --raw /seed/listings.seed.jsonl --out /tmp/corpus.json
+      - name: The whole site, started
+        run: make up
+      - name: What it answers, through Caddy
+        run: |
+          set -e
+          B=http://localhost:8088
+          curl -sf $B/ | grep -q 'نوربالا'
+          curl -sf $B/readyz >/dev/null
+          curl -sf "$B/api/v1/search?q=%D9%BE%DA%98%D9%88&limit=1" | python3 -c 'import json,sys; assert json.load(sys.stdin)["result"]["total"] > 0'
+          curl -sf $B/api/corpus | python3 -c 'import json,sys; c=json.load(sys.stdin); assert c["status"]["kind"]=="REAL" and c["corpus"]["identity"]["run_id"]=="live", c'
+          curl -sf $B/api/auth/healthz >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/metrics)" = 404
+          curl -sI $B/about | tr -d '\r' | grep -i '^cache-control:' | tee /dev/stderr | grep -qix 'cache-control: no-cache'
+      # Playwright for this job alone, never one of the site's dependencies.
+      - name: A browser
+        working-directory: webapp/web
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Every key route, at a desk and on a phone, light and dark
+        working-directory: webapp/web
+        run: NURBALA_SITE=http://localhost:8088 node e2e/routes.mjs
+      - name: An account, from sign-up to sign-out
+        working-directory: webapp/web
+        env:
+          NURBALA_SITE: http://localhost:8088
+          NURBALA_VERIFY: docker compose -f ../../docker-compose.yml exec -T postgres psql -q -U nurbala -c "update users set verified_at = now() where email = '$1'"
+        run: node e2e/accounts.mjs
+      - if: failure()
+        run: docker compose logs --tail=80

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>.b{fill:#1d4fd8}.r{stroke:#1d4fd8}@media (prefers-color-scheme:dark){.b{fill:#7ea2ff}.r{stroke:#7ea2ff}}</style>
+  <path class="b" d="M37 13h3a19 19 0 0 1 0 38h-3c-3.4-5.6-5-12-5-19s1.6-13.4 5-19Z"/>
+  <path class="r" d="M5 15h20M5 23.5h17M5 32h16M5 40.5h17M5 49h20" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

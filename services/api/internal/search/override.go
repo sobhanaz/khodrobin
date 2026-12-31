@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 // Override merges explicit URL filter parameters into a parsed intent.

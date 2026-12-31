@@ -1,24 +1,19 @@
-// Package server wires the HTTP surface: the JSON API and the embedded UI.
+// Package server wires the HTTP surface: the JSON API. The site is webapp/web.
 package server
 
 import (
-	"embed"
 	"encoding/json"
 	"io"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
-	"github.com/sobhanaz/khodrobin/api/internal/lookup"
-	"github.com/sobhanaz/khodrobin/api/internal/search"
+	"github.com/sobhanaz/nurbala/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/lookup"
+	"github.com/sobhanaz/nurbala/api/internal/search"
 )
-
-//go:embed ui/*
-var uiFS embed.FS
 
 type Server struct {
 	store    *index.Store
@@ -47,12 +42,6 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/explain/{key...}", s.handleExplain)
 	s.mux.HandleFunc("GET /api/v1/history/{key...}", s.handleHistory)
 	s.mux.HandleFunc("GET /api/v1/details/{source}/{id}", s.handleDetail)
-	ui, err := fs.Sub(uiFS, "ui")
-	if err != nil {
-		// Embedded at compile time: if this fails the binary is malformed.
-		panic("embedded ui missing: " + err.Error())
-	}
-	s.mux.Handle("GET /", http.FileServerFS(ui))
 }
 
 func writeJSON(w http.ResponseWriter, code int, body any) {

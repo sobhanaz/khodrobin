@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
 )
 
 var (

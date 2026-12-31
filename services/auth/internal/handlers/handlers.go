@@ -31,9 +31,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	appmail "github.com/sobhanaz/khodrobin/auth/internal/mail"
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
-	"github.com/sobhanaz/khodrobin/auth/internal/tokens"
+	appmail "github.com/sobhanaz/nurbala/auth/internal/mail"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
+	"github.com/sobhanaz/nurbala/auth/internal/tokens"
 )
 
 const (
@@ -880,7 +880,7 @@ func (a *API) createSearch(w http.ResponseWriter, r *http.Request, c *tokens.Cla
 	// search and threshold the alert will later fire with.
 	if in.AlertPct != nil {
 		pct, email := *in.AlertPct, c.Email
-		resultsLink := a.baseURL + "/?q=" + url.QueryEscape(saved.Query)
+		resultsLink := a.baseURL + "/search?q=" + url.QueryEscape(saved.Query)
 		go func() {
 			subject, body := appmail.SavedSearchCreated(saved.Query, pct, resultsLink)
 			if err := a.mailer.Send(email, subject, body); err != nil {
@@ -1125,7 +1125,7 @@ func (a *API) adminSubscribersCSV(w http.ResponseWriter, r *http.Request, _ *tok
 		return
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="khodrobin-subscribers.csv"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="nurbala-subscribers.csv"`)
 	cw := csv.NewWriter(w)
 	_ = cw.Write([]string{"email", "source", "confirmed_at"})
 	for _, sub := range list {

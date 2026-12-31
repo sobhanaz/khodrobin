@@ -21,7 +21,7 @@ from typing import Any
 
 import httpx
 
-from politeness import USER_AGENT, HostLimiter
+from politeness import HostLimiter, polite_client
 
 HOST = "khodro45.com"
 API_URL = "https://khodro45.com/api/v2/car_listing/"
@@ -32,12 +32,7 @@ def fetch(limiter: HostLimiter, pages: int = 2) -> list[dict[str, Any]]:
     if limiter.is_open(HOST):
         return []
     out: list[dict[str, Any]] = []
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "application/json",
-        "Referer": "https://khodro45.com/used-car/",
-    }
-    with httpx.Client(headers=headers, timeout=30, follow_redirects=True) as c:
+    with polite_client(Accept="application/json", Referer="https://khodro45.com/used-car/") as c:
         for page in range(pages):
             limiter.wait(HOST)
             params = {

@@ -26,9 +26,9 @@ from app import intent as intent_mod
 from app import providers
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
-log = logging.getLogger("khodrobin.ai")
+log = logging.getLogger("nurbala.ai")
 
-app = FastAPI(title="KhodroBin AI", version="0.1.0")
+app = FastAPI(title="Nurbala AI", version="0.1.0")
 
 
 @app.on_event("startup")
@@ -223,20 +223,20 @@ def explain(req: ExplainRequest) -> dict:
 def metrics() -> str:
     """Prometheus exposition. Cost is a first-class metric, not an afterthought."""
     lines = [
-        "# HELP khodrobin_ai_spend_usd_today Model spend today in USD.",
-        "# TYPE khodrobin_ai_spend_usd_today gauge",
-        f"khodrobin_ai_spend_usd_today {_spend['usd']:.6f}",
-        "# HELP khodrobin_ai_calls_total Model calls today.",
-        "# TYPE khodrobin_ai_calls_total counter",
-        f"khodrobin_ai_calls_total {_spend['calls']}",
-        "# HELP khodrobin_ai_cache_hits_total Answers served from cache today.",
-        "# TYPE khodrobin_ai_cache_hits_total counter",
-        f"khodrobin_ai_cache_hits_total {_spend['cache_hits']}",
-        "# HELP khodrobin_ai_guard_rejections_total Explanations discarded for citing an unsupported number.",
-        "# TYPE khodrobin_ai_guard_rejections_total counter",
-        f"khodrobin_ai_guard_rejections_total {_spend['guard_rejections']}",
-        "# HELP khodrobin_ai_fallbacks_total Templated explanations served.",
-        "# TYPE khodrobin_ai_fallbacks_total counter",
-        f"khodrobin_ai_fallbacks_total {_spend['fallbacks']}",
+        "# HELP nurbala_ai_spend_usd_today Model spend today in USD.",
+        "# TYPE nurbala_ai_spend_usd_today gauge",
+        f"nurbala_ai_spend_usd_today {_spend['usd']:.6f}",
+        "# HELP nurbala_ai_calls_total Model calls today.",
+        "# TYPE nurbala_ai_calls_total counter",
+        f"nurbala_ai_calls_total {_spend['calls']}",
+        "# HELP nurbala_ai_cache_hits_total Answers served from cache today.",
+        "# TYPE nurbala_ai_cache_hits_total counter",
+        f"nurbala_ai_cache_hits_total {_spend['cache_hits']}",
+        "# HELP nurbala_ai_guard_rejections_total Explanations discarded for citing an unsupported number.",
+        "# TYPE nurbala_ai_guard_rejections_total counter",
+        f"nurbala_ai_guard_rejections_total {_spend['guard_rejections']}",
+        "# HELP nurbala_ai_fallbacks_total Templated explanations served.",
+        "# TYPE nurbala_ai_fallbacks_total counter",
+        f"nurbala_ai_fallbacks_total {_spend['fallbacks']}",
     ]
     return "\n".join(lines) + "\n"

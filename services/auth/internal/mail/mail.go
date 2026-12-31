@@ -29,7 +29,7 @@ func FromEnv(log *slog.Logger) *Mailer {
 		user:     env("SMTP_USER", ""),
 		pass:     os.Getenv("SMTP_PASSWORD"),
 		from:     env("SMTP_FROM", env("SMTP_USER", "")),
-		fromName: env("SMTP_FROM_NAME", "خودروبین"),
+		fromName: env("SMTP_FROM_NAME", "نوربالا"),
 		log:      log,
 	}
 }

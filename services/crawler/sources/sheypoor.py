@@ -30,7 +30,7 @@ from typing import Any
 
 import httpx
 
-from politeness import USER_AGENT, HostLimiter
+from politeness import HostLimiter, polite_client
 
 HOST = "www.sheypoor.com"
 LIST_URL = "https://www.sheypoor.com/s/{city}/car"
@@ -96,7 +96,7 @@ def fetch(limiter: HostLimiter, cities: list[str], pages: int = 2) -> list[dict[
     if limiter.is_open(HOST):
         return []
     out: list[dict[str, Any]] = []
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as c:
+    with polite_client() as c:
         for city in cities:
             base = LIST_URL.format(city=city)
             for page in range(1, pages + 1):

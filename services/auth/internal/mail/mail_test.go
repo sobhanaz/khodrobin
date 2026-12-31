@@ -113,8 +113,8 @@ func TestConfirmationMailCarriesBothLinks(t *testing.T) {
 	// was typed in by a stranger. A template that dropped either would turn the
 	// only mail an unconfirmed address ever gets into a dead end.
 	subject, body := ConfirmSubscription(
-		"https://khodrobin.test/subscribed?token=abc",
-		`https://khodrobin.test/unsubscribe?token=x"><script>alert(1)</script>`)
+		"https://nurbala.test/subscribed?token=abc",
+		`https://nurbala.test/unsubscribe?token=x"><script>alert(1)</script>`)
 	if !strings.Contains(subject, "خبرنامه") {
 		t.Errorf("subject does not name the newsletter: %s", subject)
 	}

@@ -1,0 +1,319 @@
+/* Everything is a CSS variable so `tailwind.config.ts` can name the colours
+   once and the dark scheme can be a redefinition rather than a second set of
+   classes scattered through the components.
+
+   THIS PALETTE IS DECLARED TWICE. `demo/index.html` carries the same sixteen
+   values, because the video and the site must be recognisably one product and
+   a reviewer who watches the demo and then opens the URL should not wonder
+   whether they are looking at two different things. That file is
+   hand-maintained — no script generates it — and it has to stay a single
+   self-contained page, so it cannot import this one.
+
+   `tests/test_palette.py` compares the two and fails the build when they
+   disagree. Change a colour here and you must change it there in the SAME
+   commit; the suite is what makes that a rule rather than an intention. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* THE FONTS ARE THE SITE'S OWN (2026-10-30, the owner's choice). They came from
+   Google Fonts' stylesheet, which made every visitor's browser ask Google for
+   them first -- slower from Iran than the site itself, and a third party on
+   every page. These are the same two families, from @fontsource 5.3.0:
+   Vazirmatn's variable font (one file a subset, every weight in it) and IBM
+   Plex Mono at the two weights the site uses, Latin only, since it draws only
+   Latin. Each subset is fetched only when the page holds a character in its
+   range. The names are the ones the palette's --fa and --mono already use, so
+   the palette and the demo do not change. Their licences, the SIL OFL, are
+   beside them in public/fonts. */
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/vazirmatn-arabic-wght-normal.woff2") format("woff2-variations"), url("/fonts/vazirmatn-arabic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/vazirmatn-latin-wght-normal.woff2") format("woff2-variations"), url("/fonts/vazirmatn-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/vazirmatn-latin-ext-wght-normal.woff2") format("woff2-variations"), url("/fonts/vazirmatn-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* NEUTRAL GROUND, ONE SHARP ACCENT.
+ *
+ * The accent is the blue of a dashboard's high-beam lamp, the only blue light
+ * there and the site's name: «نوربالا». The greys carry a faint cool bias
+ * toward it, because a mathematically neutral grey beside a saturated colour
+ * reads as inherited rather than chosen.
+ *
+ * `--accent` is spent in three places and nowhere else: the control that
+ * performs an action, the one figure a screen is actually about, and the
+ * active state of something you can change. Spread it wider and it stops
+ * pointing at anything.
+ *
+ * `--good` is not a colour. There is no green here — "this corpus is real"
+ * is said with the strongest contrast on the page rather than a third hue,
+ * which is also why it cannot be confused with the accent: the accent
+ * invites a click, and REAL invites nothing. `--bad` stays a red, but a
+ * DARKER one than the accent, so the two separate by value and not only by
+ * hue — on a neutral page that difference is what survives.
+ */
+:root {
+  --ground:#f8f9fb; --surface:#ffffff; --sunk:#f0f2f6;
+  --ink:#0b0d12; --ink-2:#4c5260; --ink-3:#7d8494;
+  --line:#e2e5ec; --line-2:#ccd1db;
+  --accent:#1d4fd8; --accent-soft:#e6ecfd;
+  --warn:#96670c; --warn-soft:#faf0d9;
+  --bad:#b02113; --bad-soft:#fae5e1;
+  --good:#0b0d12; --good-soft:#f0f2f6;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fa:"Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+    --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+    --line:#21252e; --line-2:#303641;
+    --accent:#7ea2ff; --accent-soft:#101a33;
+    --warn:#d9a441; --warn-soft:#2b2110;
+    --bad:#f0776c; --bad-soft:#2d1512;
+    --good:#f3f5f9; --good-soft:#21252e;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+  --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+  --line:#21252e; --line-2:#303641;
+  --accent:#7ea2ff; --accent-soft:#101a33;
+  --warn:#d9a441; --warn-soft:#2b2110;
+  --bad:#f0776c; --bad-soft:#2d1512;
+  --good:#f3f5f9; --good-soft:#21252e;
+}
+
+html { direction: rtl; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--fa);
+  font-size: 15px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* GLASS. The owner asked for a glassy site (2026-10-30). Nothing below adds a
+   colour: every tint is the palette above mixed with transparency, so the
+   sixteen values `tests/test_palette.py` holds the demo to stay the only
+   colours there are, and the dark scheme follows them by itself. A browser
+   without `color-mix()` drops those declarations and keeps the opaque
+   palette value written before each one.
+
+   The ground carries three soft lights -- the accent at the top corner the
+   eye starts from in a right-to-left page, the warn tone low on the other
+   side, the accent again at the foot -- so that a surface that lets the page
+   through has something to let through. They are faint on purpose: the
+   accent is still spent on what you can act on.
+
+   Their strength is per scheme, and the light one is the fainter by far. A
+   glow darkens a light ground where it falls, and at a quarter of the accent
+   it took the warn tone under 4.5:1 on a pane and the faintest ink under 3:1
+   on the ground, where every page draws its eyebrow. On the dark ground the
+   same glow costs no colour its band. `tests/test_palette.py` holds both. The
+   strengths are set on body rather than in the palette blocks, which the
+   demo has to match token for token. */
+body {
+  --glow-1: 6%; --glow-2: 6%; --glow-3: 4%; --glow-4: 3%;
+  background-image:
+    radial-gradient(60rem 38rem at 100% -10%,
+      color-mix(in srgb, var(--accent) var(--glow-1), transparent), transparent 68%),
+    radial-gradient(48rem 34rem at -10% 30%,
+      color-mix(in srgb, var(--warn) var(--glow-2), transparent), transparent 68%),
+    radial-gradient(56rem 34rem at 30% 112%,
+      color-mix(in srgb, var(--bad) var(--glow-3), transparent), transparent 70%),
+    radial-gradient(40rem 26rem at 70% 55%,
+      color-mix(in srgb, var(--accent) var(--glow-4), transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    --glow-1: 16%; --glow-2: 12%; --glow-3: 8%; --glow-4: 6%;
+  }
+}
+
+:root[data-theme="dark"] body {
+  --glow-1: 16%; --glow-2: 12%; --glow-3: 8%; --glow-4: 6%;
+}
+
+/* Two classes, and using the wrong one is a visible bug rather than a matter
+   of taste.
+
+   `.num` forces an LTR run AND the mono face. Correct for something that IS
+   left-to-right and IS Latin — a file path, a listing id, a sha256,
+   `Σ = 0.283` — and `isolate` keeps the bidi algorithm from dragging an
+   adjacent minus sign or bracket to the far end.
+
+   `.fig` is for a Persian number sitting in a Persian phrase —
+   «۵۹۲٬۹۸۴٬۰۶۳ تومان», «۱۷۲٬۵۳۸ کیلومتر». It does NOT change the font, and
+   that is the whole point of this rule.
+
+   WHY IT USED TO, AND WHY THAT COULD NOT WORK. `.fig` set `--mono`, which is
+   IBM Plex Mono. `Intl.NumberFormat('fa-IR')` emits EXTENDED ARABIC-INDIC
+   digits U+06F0–U+06F9 and ARABIC THOUSANDS SEPARATOR U+066C; Plex Mono
+   covers neither. So every price, odometer, year and count on the site fell
+   through per-character font fallback to whatever the system happened to
+   have, at metrics unrelated to Vazirmatn — mismatched digits, a separator
+   drawn like a raised apostrophe, and columns that did not line up.
+   `tabular-nums` was inert the whole time, because the font doing the
+   drawing was never the font the rule named.
+
+   Vazirmatn has both ranges and is tabular, so asking for the figures and
+   leaving the family alone is what actually produces aligned Persian
+   columns. The `.num` sites that were wrapping Persian digits moved to
+   `.fig` in the same commit; what stayed behind is Latin, which is what
+   `--mono` is for. */
+.num, code, kbd, pre {
+  font-family: var(--mono);
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A few compound patterns that would otherwise be a dozen repeated utility
+   strings. Kept small on purpose — Tailwind is the styling system here. */
+@layer components {
+  /* A pane of glass: the surface at two thirds, what is behind it blurred,
+     a hairline that catches light at the top edge, and a shadow that is the
+     ink at a sixth. `bg-surface` is translucent too (tailwind.config.ts), so
+     a table or a card inside a panel is a second, lighter pane, not a hole. */
+  .glass {
+    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 66%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--line-2) 70%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--surface) 70%, transparent),
+      0 14px 34px -18px color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  .panel {
+    @apply glass rounded-2xl p-6;
+  }
+  /* Was a grid of 1px gaps over the line colour, which drew the rules
+     between tiles. Glass tiles stand apart instead, each its own pane. */
+  .tiles {
+    gap: 0.75rem;
+  }
+  .tiles > * {
+    @apply glass rounded-2xl;
+  }
+  /* The header and the footer: a bar of glass the page scrolls under. */
+  .glass-bar {
+    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 58%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border-color: color-mix(in srgb, var(--line-2) 65%, transparent);
+  }
+  /* The demo's eyebrows are English, so they are monospaced, letter-spaced
+     and laid out left-to-right. These are Persian. Arabic script is
+     connected, and adding 0.14em between the letters of «چه چیزی این را از
+     یک فیلتر جدا می‌کند» pulls the word apart visually without adding any of
+     the typographic authority the spacing buys in Latin. So: the same size
+     and colour, the Persian face, and no tracking. */
+  .eyebrow {
+    @apply font-fa text-[12px] text-ink-3 mb-3.5;
+  }
+  .chip {
+    @apply font-mono text-[11px] tracking-[0.1em] uppercase px-2.5 py-1
+           rounded-full border inline-block;
+    direction: ltr;
+  }
+  .btn {
+    @apply font-fa text-sm font-medium border border-accent text-accent
+           rounded-xl px-4 py-2 transition-colors;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .btn:hover:not(:disabled) { background: var(--accent); color: var(--surface); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-solid {
+    @apply font-fa text-sm font-medium border border-accent rounded-xl px-4 py-2;
+    background: var(--accent);
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--accent) 88%, #fff), var(--accent));
+    color: var(--surface);
+    box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+}
+
+/* Someone who has asked the system for less transparency gets the opaque
+   palette back, with the same shapes. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .panel, .tiles > *, .glass-bar, .btn {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  body { background-image: none; }
+}

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 // parseRaw builds url.Values from a literal query string, so the table rows

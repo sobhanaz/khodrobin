@@ -1,0 +1,111 @@
+BAMA · live collection 2026-09-07 · 100 detail pages fetched, 100 parsed
+10 model categories, first page of each, all HTTP 200
+
+CORPUS INVENTORY  (100 listings)
+==============================================================
+
+field                filled  garbage   usable
+--------------------------------------------------------------
+asking_price_toman     86%       0%      86%
+year_jalali           100%       0%     100%
+mileage_km             73%       4%      69%
+make                   98%       0%      98%
+model                  98%       0%      98%
+trim                   98%       0%      98%
+gearbox               100%       0%     100%
+fuel                  100%       0%     100%
+color                  97%       0%      97%
+body_condition        100%      29%      71%
+
+MODEL COVERAGE  (a tier needs ~30+ to price against)
+--------------------------------------------------------------
+  Saipa Pride             10  ##########
+  Saipa Tiba              10  ##########
+  IKCO Samand             10  ##########
+  Saipa Shahin            10  ##########
+  IKCO Tara               10  ##########
+  IKCO Runna              10  ##########
+  Saipa Saina             10  ##########
+  Saipa Quik              10  ##########
+  IKCO Dena                8  ########
+  Peugeot 207              6  ######
+  Peugeot 206 SD           2  ##
+  Peugeot 206              2  ##
+  12 models, 12 of them under 30 listings
+
+BODY CONDITION  (the field no filter exposes)
+--------------------------------------------------------------
+  intact              42    42%  ##############################
+  minor_paint         11    11%  ###########
+  multi_paint          8     8%  ########
+  replaced_part        9     9%  #########
+  accident             1     1%  #
+  unknown             29    29%  #############################
+
+PRICE DISTRIBUTION (toman)
+--------------------------------------------------------------
+  min   0.18B   p25   1.00B   median   1.48B   p75   2.10B   max   4.18B
+
+COLLECTION FUNNEL
+--------------------------------------------------------------
+  fetched              100
+  parsed               100
+  usable                94   coherent car records
+  appraisal-eligible    60   can inform an estimate
+  held back by
+      no mileage_km                       27
+      no asking_price_toman               14
+      price is absent                     13
+      mileage is suspicious                4
+      no model                             2
+      price is ambiguous                   1
+
+EXTRACTION PROVENANCE  (how the fields were obtained)
+--------------------------------------------------------------
+  pages with a schema.org Car block    100   100%
+  price       jsonld+text:66  jsonld:20  none:14
+  mileage     jsonld:73  none:27
+  condition   field:73  none:27
+      no price — no offers block: 13
+      no price — structured and displayed prices disagree (580000000 vs 400000000): 1
+  price cross-check  agree:66  ld_only:20  none:13  unexplained_disagreement:1
+  ⚠ 1 page(s) gave two prices that differ by something other than a factor of ten. Those rows carry NO price rather than a chosen one — read a couple by hand before fitting.
+
+COMPARABLE-SET VARIATION  (size is not coverage)
+--------------------------------------------------------------
+  Saipa Tiba            8 eligible   years:6   km-iqr:119%   price-iqr:32%   
+  IKCO Tara             7 eligible   years:3   km-iqr:86%    price-iqr:23%   
+      ⚠ 86% share one body condition (intact) — the risk layer has nothing to discriminate on
+  IKCO Runna            7 eligible   years:4   km-iqr:72%    price-iqr:35%   
+      ⚠ 86% share one body condition (intact) — the risk layer has nothing to discriminate on
+  Saipa Quik            7 eligible   years:4   km-iqr:132%   price-iqr:20%   
+  IKCO Dena             6 eligible   years:5   km-iqr:202%   price-iqr:21%   
+      ⚠ 100% share one body condition (intact) — the risk layer has nothing to discriminate on
+  IKCO Samand           6 eligible   years:5   km-iqr:125%   price-iqr:25%   
+  Saipa Pride           5 eligible   years:5   km-iqr:62%    price-iqr:25%   
+  Saipa Saina           5 eligible   years:4   km-iqr:190%   price-iqr:3%    
+      ⚠ 100% share one body condition (intact) — the risk layer has nothing to discriminate on
+      ⚠ asking prices are near-uniform (IQR 3% of median) — check this is a market and not one seller's inventory
+  No model reaches 30 eligible listings, so none is ready regardless of spread.
+  5 of them ALREADY show the homogeneity above at this size, so this sample is not evidence of a varied market.
+  Whether more pages of the SAME query fix it, or only a differently-shaped query does, is untested — run both and compare rather than assuming either.
+
+VERDICT
+--------------------------------------------------------------
+  NOT READY for appraisal — no model reaches 30 appraisal-eligible listings; the best has 8 (Saipa Tiba).
+  This is a SAMPLING problem, not an extraction one: go deeper on 2-3 models rather than wider across many.
+
+
+PRICE SANITY (the reason the currency was cross-checked)
+--------------------------------------------------------------
+  cheapest Saipa Pride 1375       180M toman    122,222 km
+  cheapest Saipa Pride 1385       310M toman      6,000 km
+  cheapest Saipa Pride 1384       315M toman    999,990 km
+  dearest  Peugeot 207 1405     4,180M toman         no km
+  dearest  Peugeot 207 1405     3,780M toman         no km
+  dearest  IKCO Dena 1404     3,300M toman      3,200 km
+
+  Read these as a human would: an Iranian used car is priced in
+  hundreds of millions to a few billion toman. Divide by ten and
+  the whole table becomes absurd — which is the check that caught
+  the site's currency label.

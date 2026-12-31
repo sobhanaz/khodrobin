@@ -1,52 +1,75 @@
-name: khodrobin
+# Nurbala on a laptop: the whole site, built from this checkout.
+#
+#   docker compose up --build        then http://localhost:8088
+#   docker compose down -v           and the database with it
+#
+# It serves the seed crawl in data/seed. The crawler and the language model are not
+# here: a live crawl is a decision (make crawl), and without a model a car's page
+# says so where the explanation would be. The password is for this machine only.
+name: nurbala
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  caddy:
+    image: caddy:2-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-khodrobin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khodrobin}
-      POSTGRES_DB: ${POSTGRES_DB:-khodrobin}
+      DOMAINS: ":80"
     volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-khodrobin}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      web: {condition: service_healthy}
+      api: {condition: service_healthy}
+      engine: {condition: service_healthy}
+      auth: {condition: service_started}
 
-  redis:
-    image: redis:7-alpine
-    # AOF on: the cache is disposable, but the rate-limit counters and the
-    # ingest dedupe set are not worth losing on a restart.
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+  web:
+    build: ./webapp/web
+    environment:
+      NURBALA_SEARCH_URL: http://api:8080
+      PUBLIC_BASE_URL: http://localhost:8088
 
   api:
     build: ./services/api
     environment:
-      KHODROBIN_ADDR: ":8080"
-    ports:
-      - "8080:8080"
-    depends_on:
-      postgres: {condition: service_healthy}
-      redis: {condition: service_healthy}
+      NURBALA_ADDR: ":8080"
     healthcheck:
       test: ["CMD", "/api", "-healthcheck"]
-      interval: 30s
+      interval: 5s
       timeout: 5s
-      retries: 3
-      start_period: 5s
-    restart: unless-stopped
+      retries: 10
+
+  engine:
+    build: .
+    environment:
+      NURBALA_RUN: live
+      NURBALA_LIVE: /data/corpus.json
+      NURBALA_INBOX: "off"
+      NURBALA_TRUST_PROXY: "1"
+
+  auth:
+    build: ./services/auth
+    environment:
+      AUTH_ADDR: ":8081"
+      DATABASE_URL: postgres://nurbala:on-this-laptop-only@postgres:5432/nurbala?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-for-this-laptop-only-0123456789abcdef}
+      PUBLIC_BASE_URL: http://localhost:8088
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nurbala
+      POSTGRES_PASSWORD: on-this-laptop-only
+      POSTGRES_DB: nurbala
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nurbala"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 volumes:
   pgdata:
-  redisdata:

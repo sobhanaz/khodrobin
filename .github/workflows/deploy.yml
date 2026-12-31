@@ -16,11 +16,12 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-api
-  CRAWLER_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-crawler
-  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-web
-  AI_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-ai
-  AUTH_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-auth
+  IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-api
+  CRAWLER_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-crawler
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-web
+  AI_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-ai
+  AUTH_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-auth
+  ENGINE_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-engine
 
 jobs:
   build:
@@ -61,13 +62,25 @@ jobs:
       - name: web image
         uses: docker/build-push-action@v6
         with:
-          context: ./services/web
+          context: ./webapp/web
           push: true
           tags: |
             ${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.tag }}
             ${{ env.WEB_IMAGE }}:latest
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+
+      - name: engine image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: NURBALA_BUILD=${{ github.sha }}
+          tags: |
+            ${{ env.ENGINE_IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.ENGINE_IMAGE }}:latest
+          cache-from: type=gha,scope=engine
+          cache-to: type=gha,mode=max,scope=engine
 
       - name: auth image
         uses: docker/build-push-action@v6
@@ -142,12 +155,12 @@ jobs:
           SMTP_PORT=${{ vars.SMTP_PORT }}
           SMTP_USER=${{ vars.SMTP_USER }}
           SMTP_FROM=${{ vars.SMTP_FROM }}
-          SMTP_FROM_NAME=خودروبین
+          SMTP_FROM_NAME=نوربالا
           SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
           ENVFILE
           chmod 600 .env
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker compose -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.prod.yml pull -q
           docker compose -f docker-compose.prod.yml up -d --remove-orphans
           # The Caddyfile is bind-mounted, so editing it does not change the
           # container spec and compose will not recreate Caddy. Without an
@@ -172,14 +185,17 @@ jobs:
             home=$(curl -s --max-time 15 "https://$HOST/" || true)
             search=$(curl -s --max-time 15 "https://$HOST/api/v1/search?q=%D9%BE%DA%98%D9%88&limit=1" || true)
 
-            home_ok=$(printf '%s' "$home" | grep -c 'خودروبین' || true)
+            home_ok=$(printf '%s' "$home" | grep -c 'نوربالا' || true)
             hits=$(printf '%s' "$search" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["total"])' 2>/dev/null || echo 0)
 
-            if [ "$ready" = "200" ] && [ "$home_ok" -ge 1 ] && [ "$hits" -gt 0 ]; then
-              echo "live: https://$HOST — readyz 200, homepage rendered, search returned $hits specs"
+            # The evidence engine, on the crawl and not on a fallback.
+            corpus=$(curl -s --max-time 15 "https://$HOST/api/corpus" | python3 -c 'import json,sys;c=json.load(sys.stdin);print(c["corpus"]["rows"] if c["status"]["kind"]=="REAL" else 0)' 2>/dev/null || echo 0)
+
+            if [ "$ready" = "200" ] && [ "$home_ok" -ge 1 ] && [ "$hits" -gt 0 ] && [ "$corpus" -gt 0 ]; then
+              echo "live: https://$HOST — readyz 200, homepage rendered, search returned $hits specs, engine serves $corpus listings"
               exit 0
             fi
-            echo "attempt $i: readyz=$ready homepage_match=$home_ok search_hits=$hits"
+            echo "attempt $i: readyz=$ready homepage_match=$home_ok search_hits=$hits engine_listings=$corpus"
             sleep 6
           done
           echo "::error::deployment did not become healthy"

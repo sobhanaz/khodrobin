@@ -1,0 +1,101 @@
+THE DECISION PATH ON REAL DATA — audit, no verdict
+==============================================================================
+  corpus                 Run 5, 403 parsed listings, 228 appraisal-eligible
+
+1. WHICH RANKING TERMS ARE ALIVE HERE
+------------------------------------------------------------------------------
+  value          estimate − asking − priced damage       228/228  LIVE (164 distinct)
+  risk           features["risk"]                          0/228  CONSTANT (0 distinct)
+  running_cost   features["ownership_risk"]                0/228  CONSTANT (0 distinct)
+  liquidity      features["liquidity"]                     0/228  CONSTANT (0 distinct)
+  mileage        Row.mileage_km                          228/228  LIVE (153 distinct)
+  recency        Row.first_seen_ordinal                  228/228  CONSTANT (1 distinct)
+
+  2 of 6 terms vary on this corpus. Constant: risk, running_cost, liquidity, recency.
+  A constant term cannot change an ordering, and the weight
+  slider over it does nothing. This is an INGEST gap, not a
+  ranking one: W4 never populates these fields from Bama.
+
+2. CAN THE RANKER EVEN RUN? (it needs a gated estimator)
+------------------------------------------------------------------------------
+  candidate              comparable-quantiles (the baseline class D12 ships if the model loses)
+  gate                   REFUSED
+    · overall coverage error 0.206 > 0.07
+
+3. RETRIEVAL AND THE RELAXATION LADDER
+------------------------------------------------------------------------------
+
+  «یه ۲۰۶ تا ۲ میلیارد میخوام»
+    parsed → budget≤2,000,000,000  models=206  unparsed=0
+    candidates   6   relaxed=False   (no relaxation needed)
+    shortlist  — refused: estimator is not gated
+
+  «ماشین اول خانواده، تصادفی نباشه، بودجه ۱.۵ میلیارد»
+    parsed → budget≤1,500,000,000  models=—  unparsed=4
+    candidates  58   relaxed=False   (no relaxation needed)
+    shortlist  — refused: estimator is not gated
+
+  «پراید کم‌کارکرد تا ۸۰۰ میلیون»
+    parsed → budget≤800,000,000  models=pride  unparsed=0
+    candidates   0   relaxed=True   با شرایط دقیق شما گزینه‌ی کافی نبود، پس: بودجه ۱۰٪ افزایش یافت؛ سقف کارکرد ۳۰٪ بالاتر رفت
+    shortlist  — refused: estimator is not gated
+
+  «پژو ۴۰۵ مدل ۹۶ به بالا تا ۱.۲ میلیارد»
+    parsed → budget≤1,200,000,000  models=405  unparsed=0
+    candidates   0   relaxed=True   با شرایط دقیق شما گزینه‌ی کافی نبود، پس: بودجه ۱۰٪ افزایش یافت؛ یک سال مدل پایین‌تر هم بررسی شد
+    shortlist  — refused: estimator is not gated
+
+  «یه ماشین خوب حدود ۱.۲ میلیارد»
+    parsed → budget≤1,200,000,000  models=—  unparsed=2
+    candidates  38   relaxed=False   (no relaxation needed)
+    shortlist  — refused: estimator is not gated
+
+  «کوییک تا ۱.۱ میلیارد، تصادفی نباشه»
+    parsed → budget≤1,100,000,000  models=quik  unparsed=1
+    candidates   1   relaxed=True   با شرایط دقیق شما گزینه‌ی کافی نبود، پس: بودجه ۱۰٪ افزایش یافت
+    shortlist  — refused: estimator is not gated
+
+4. THE DECISION LEDGER — which inputs actually exist here
+------------------------------------------------------------------------------
+  No ground truth is needed for this and none is used. It asks a
+  different question: are the inputs the ranking says it uses
+  actually present and traceable in real listings?
+
+  58 candidates for «family first car, no accident, 1.5B»
+
+    hard_filter_pass           present   58/58   did this candidate satisfy the stated constraints
+    price_delta_to_estimate    absent     0/58   asking price against the market estimate
+    risk_score                 absent     0/58   priced body/accident risk
+    mileage                    present   58/58   odometer reading
+    year                       present   58/58   model year
+    running_cost_signals       absent     0/58   ownership cost proxy
+    reliability_signals        absent     0/58   liquidity / resale proxy
+    recency                    absent     0/58   how long the listing has been observed
+
+  mean completeness  38%   of the inputs the scoring function reads
+
+  and every absence carries its reason, not a blank:
+    price_delta_to_estimate
+      → no gated estimator: the acceptance gate has not approved one on this corpus, so no market estimate may be served
+    risk_score
+      → features['risk'] absent — ingest does not populate it
+    running_cost_signals
+      → features['ownership_risk'] absent — ingest does not populate it
+    reliability_signals
+      → features['liquidity'] absent — ingest does not populate it
+    recency
+      → first_seen_ordinal is 0 — single snapshot, no observation history
+
+  This is construct validity, not ranking quality. A ledger with
+  every input present would say the ranker is well fed — never
+  that its ordering is right.
+
+5. WHAT THIS DOES NOT SETTLE
+------------------------------------------------------------------------------
+  No win-rate is printed. `winrate_vs_price_sort` needs ground
+  truth about what the buyer gains, which exists on the synthetic
+  corpus (the generating process) and nowhere in Bama's HTML. The
+  only honest substitute is a blind panel over shuffled unlabelled
+  shortlists, and it has not been run. Until it is, 'Nurbala's
+  ranking beats sorting by price' is a claim measured on data the
+  project generated for itself.

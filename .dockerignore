@@ -1,0 +1,18 @@
+# The engine's and the crawler's images are built from here and copy what they
+# need by name; this keeps the rest out of the context, and above all anything a
+# machine holds that the repository does not publish.
+.git
+.claude
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/.next
+.venv
+**/.venv
+.env
+.env.*
+data/*
+!data/corpora
+!data/seed
+data/seed/corpus.json
+services/api/data

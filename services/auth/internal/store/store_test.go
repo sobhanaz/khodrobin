@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
-	"github.com/sobhanaz/khodrobin/auth/internal/store/storetest"
-	"github.com/sobhanaz/khodrobin/auth/internal/tokens"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
+	"github.com/sobhanaz/nurbala/auth/internal/store/storetest"
+	"github.com/sobhanaz/nurbala/auth/internal/tokens"
 )
 
 func TestMain(m *testing.M) { os.Exit(storetest.Run(m)) }
@@ -55,7 +55,7 @@ func TestSchemaSurvivesASecondApply(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
 
-	user, err := st.CreateUser(ctx, "live@khodrobin.test", "hash", nil, true)
+	user, err := st.CreateUser(ctx, "live@nurbala.test", "hash", nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +68,25 @@ func TestSchemaSurvivesASecondApply(t *testing.T) {
 	}
 }
 
+// Every purpose the handlers store a token under. The database has a list of its
+// own, and the day it lacked one, no verification mail went out and nothing failed
+// but a line in a log.
+func TestEveryTokenPurposeIsAccepted(t *testing.T) {
+	st, ctx := storetest.New(t), context.Background()
+	u, err := st.CreateUser(ctx, "purpose@nurbala.test", "h", nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, purpose := range []string{"verify_email", "verify_email_code", "reset_password"} {
+		if err := st.CreateToken(ctx, u.ID, purpose, "hash-"+purpose, time.Hour); err != nil {
+			t.Errorf("%s: %v", purpose, err)
+		}
+		if got, err := st.ConsumeToken(ctx, purpose, "hash-"+purpose); err != nil || got != u.ID {
+			t.Errorf("%s did not come back: %d, %v", purpose, got, err)
+		}
+	}
+}
+
 func TestConsentIsStampedOnlyWhenItIsGiven(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
@@ -77,8 +96,8 @@ func TestConsentIsStampedOnlyWhenItIsGiven(t *testing.T) {
 		email     string
 		consented bool
 	}{
-		{"opted in", "yes@khodrobin.test", true},
-		{"declined", "no@khodrobin.test", false},
+		{"opted in", "yes@nurbala.test", true},
+		{"declined", "no@nurbala.test", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			u, err := st.CreateUser(ctx, tc.email, "hash", nil, tc.consented)
@@ -136,7 +155,7 @@ func TestAnUnconfirmedAddressIsNotOnTheList(t *testing.T) {
 	// The entire promise of double opt-in: typing a stranger's address into the
 	// form gets them one email and no list entry.
 	st := storetest.New(t)
-	subscribe(t, st, "typed@khodrobin.test", "secret-a")
+	subscribe(t, st, "typed@nurbala.test", "secret-a")
 	if got := mailable(t, st); len(got) != 0 {
 		t.Errorf("mailable = %v, want none before the link is clicked", got)
 	}
@@ -153,15 +172,15 @@ func TestConfirmingTwiceKeepsTheFirstConsent(t *testing.T) {
 	// to be a success, and it must not rewrite the date consent was given.
 	st := storetest.New(t)
 	ctx := context.Background()
-	subscribe(t, st, "keen@khodrobin.test", "secret-b")
+	subscribe(t, st, "keen@nurbala.test", "secret-b")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("secret-b")); err != nil {
 		t.Fatal(err)
 	}
-	first := mailableAt(t, st, "keen@khodrobin.test")
+	first := mailableAt(t, st, "keen@nurbala.test")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("secret-b")); err != nil {
 		t.Fatalf("second click errored: %v", err)
 	}
-	if second := mailableAt(t, st, "keen@khodrobin.test"); !second.Equal(first) {
+	if second := mailableAt(t, st, "keen@nurbala.test"); !second.Equal(first) {
 		t.Errorf("confirmed_at moved from %v to %v", first, second)
 	}
 }
@@ -184,7 +203,7 @@ func mailableAt(t *testing.T, st *store.Store, email string) time.Time {
 func TestUnsubscribeIsIdempotent(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
-	subscribe(t, st, "leaving@khodrobin.test", "secret-c")
+	subscribe(t, st, "leaving@nurbala.test", "secret-c")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("secret-c")); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +226,7 @@ func TestComingBackIsFreshConsent(t *testing.T) {
 	// old link must stop working.
 	st := storetest.New(t)
 	ctx := context.Background()
-	const email = "boomerang@khodrobin.test"
+	const email = "boomerang@nurbala.test"
 
 	subscribe(t, st, email, "old-secret")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("old-secret")); err != nil {
@@ -239,7 +258,7 @@ func TestASecondSignupCannotKnockSomebodyOff(t *testing.T) {
 	// address into the box and clear its consent until the owner re-clicked.
 	st := storetest.New(t)
 	ctx := context.Background()
-	const email = "settled@khodrobin.test"
+	const email = "settled@nurbala.test"
 
 	subscribe(t, st, email, "secret-d")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("secret-d")); err != nil {
@@ -268,10 +287,10 @@ func TestTheExportIsOnlyTheMailableSlice(t *testing.T) {
 		confirm bool
 		unsub   bool
 	}{
-		{"confirmed@khodrobin.test", "s1", true, false},
-		{"pending@khodrobin.test", "s2", false, false},
-		{"left@khodrobin.test", "s3", true, true},
-		{"never-clicked-then-left@khodrobin.test", "s4", false, true},
+		{"confirmed@nurbala.test", "s1", true, false},
+		{"pending@nurbala.test", "s2", false, false},
+		{"left@nurbala.test", "s3", true, true},
+		{"never-clicked-then-left@nurbala.test", "s4", false, true},
 	} {
 		subscribe(t, st, tc.email, tc.secret)
 		if tc.confirm {
@@ -287,7 +306,7 @@ func TestTheExportIsOnlyTheMailableSlice(t *testing.T) {
 	}
 
 	got := mailable(t, st)
-	if len(got) != 1 || got[0] != "confirmed@khodrobin.test" {
+	if len(got) != 1 || got[0] != "confirmed@nurbala.test" {
 		t.Errorf("export = %v, want only the confirmed and still-subscribed address", got)
 	}
 
@@ -310,10 +329,10 @@ func TestTheExportIsOnlyTheMailableSlice(t *testing.T) {
 			counts.Subscribers, counts.SubscribersConfirmed)
 	}
 
-	if _, err := st.CreateUser(ctx, "optin@khodrobin.test", "h", nil, true); err != nil {
+	if _, err := st.CreateUser(ctx, "optin@nurbala.test", "h", nil, true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.CreateUser(ctx, "optout@khodrobin.test", "h", nil, false); err != nil {
+	if _, err := st.CreateUser(ctx, "optout@nurbala.test", "h", nil, false); err != nil {
 		t.Fatal(err)
 	}
 	counts, err = st.Counts(ctx)
@@ -335,7 +354,7 @@ func TestACompleteRemovalIsNotUndoneByTheNextSignup(t *testing.T) {
 	// reset the row and mailed them all over again.
 	st := storetest.New(t)
 	ctx := context.Background()
-	const email = "never-asked-for-this@khodrobin.test"
+	const email = "never-asked-for-this@nurbala.test"
 
 	subscribe(t, st, email, "unwanted")
 	if err := st.Unsubscribe(ctx, fingerprint("unwanted")); err != nil {
@@ -363,7 +382,7 @@ func TestAPendingAddressIsMailedOncePerWindow(t *testing.T) {
 	// there are more IPs.
 	st := storetest.New(t)
 	ctx := context.Background()
-	const email = "victim@khodrobin.test"
+	const email = "victim@nurbala.test"
 
 	if owed := subscribe(t, st, email, "the-one-mail"); !owed {
 		t.Fatal("the first signup was owed no confirmation mail")
@@ -384,7 +403,7 @@ func TestTheResendGateOpensAgainAfterTheWindow(t *testing.T) {
 	// Gated, not sealed. Somebody who really did sign up and lost the message
 	// has to be able to ask for it a second time.
 	st := storetest.New(t)
-	const email = "lost-the-mail@khodrobin.test"
+	const email = "lost-the-mail@nurbala.test"
 
 	subscribe(t, st, email, "first")
 	if owed := subscribe(t, st, email, "too-soon"); owed {
@@ -424,7 +443,7 @@ func TestARegisterOptInIsOnTheListAndCanLeaveIt(t *testing.T) {
 	// consent with a token behind it.
 	st := storetest.New(t)
 	ctx := context.Background()
-	const email = "ticked-the-box@khodrobin.test"
+	const email = "ticked-the-box@nurbala.test"
 
 	if err := st.AddConfirmedSubscriber(ctx, email, fingerprint("register-token"), "register"); err != nil {
 		t.Fatal(err)
@@ -451,7 +470,7 @@ func TestRegisteringDoesNotRevivePeopleAndDoesNotRotateTheirToken(t *testing.T) 
 
 	// Someone who left, whose address is then used to register an account: the
 	// registration is not their consent to come back.
-	const left = "left@khodrobin.test"
+	const left = "left@nurbala.test"
 	subscribe(t, st, left, "gone")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("gone")); err != nil {
 		t.Fatal(err)
@@ -466,7 +485,7 @@ func TestRegisteringDoesNotRevivePeopleAndDoesNotRotateTheirToken(t *testing.T) 
 	// Someone mid double opt-in, who then registers with the box ticked: the
 	// row is upgraded in place, and the link already sitting in their inbox —
 	// which is also their unsubscribe link — has to keep working.
-	const pending = "halfway@khodrobin.test"
+	const pending = "halfway@nurbala.test"
 	subscribe(t, st, pending, "mailed-link")
 	if err := st.AddConfirmedSubscriber(ctx, pending, fingerprint("a-second-token"), "register"); err != nil {
 		t.Fatal(err)
@@ -490,22 +509,22 @@ func TestTheDashboardCountIsTheExportCounted(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
 
-	subscribe(t, st, "confirmed@khodrobin.test", "s1")
+	subscribe(t, st, "confirmed@nurbala.test", "s1")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("s1")); err != nil {
 		t.Fatal(err)
 	}
-	subscribe(t, st, "pending@khodrobin.test", "s2")
-	subscribe(t, st, "left@khodrobin.test", "s3")
+	subscribe(t, st, "pending@nurbala.test", "s2")
+	subscribe(t, st, "left@nurbala.test", "s3")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("s3")); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.Unsubscribe(ctx, fingerprint("s3")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.CreateUser(ctx, "registered@khodrobin.test", "h", nil, true); err != nil {
+	if _, err := st.CreateUser(ctx, "registered@nurbala.test", "h", nil, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.AddConfirmedSubscriber(ctx, "registered@khodrobin.test", fingerprint("s4"), "register"); err != nil {
+	if err := st.AddConfirmedSubscriber(ctx, "registered@nurbala.test", fingerprint("s4"), "register"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -536,32 +555,32 @@ func TestTheRepairMigrationFixesLiveRowsAndCanRunTwice(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
 
-	if _, err := st.CreateUser(ctx, "old-optin@khodrobin.test", "h", nil, true); err != nil {
+	if _, err := st.CreateUser(ctx, "old-optin@nurbala.test", "h", nil, true); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.CreateUser(ctx, "old-optout@khodrobin.test", "h", nil, false); err != nil {
+	if _, err := st.CreateUser(ctx, "old-optout@nurbala.test", "h", nil, false); err != nil {
 		t.Fatal(err)
 	}
 	// Someone who consented at registration and has since left. Nothing is
 	// allowed to put them back on the list, a boot least of all.
-	if _, err := st.CreateUser(ctx, "gone@khodrobin.test", "h", nil, true); err != nil {
+	if _, err := st.CreateUser(ctx, "gone@nurbala.test", "h", nil, true); err != nil {
 		t.Fatal(err)
 	}
-	subscribe(t, st, "gone@khodrobin.test", "their-token")
+	subscribe(t, st, "gone@nurbala.test", "their-token")
 	if err := st.ConfirmSubscriber(ctx, fingerprint("their-token")); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.Unsubscribe(ctx, fingerprint("their-token")); err != nil {
 		t.Fatal(err)
 	}
-	writeRawSource(t, "gone@khodrobin.test", "footer\nphantom@khodrobin.test")
+	writeRawSource(t, "gone@nurbala.test", "footer\nphantom@nurbala.test")
 
 	for i := 1; i <= 2; i++ {
 		if err := st.Migrate(ctx, store.Schema); err != nil {
 			t.Fatalf("apply %d: %v", i, err)
 		}
 		got := mailable(t, st)
-		if len(got) != 1 || got[0] != "old-optin@khodrobin.test" {
+		if len(got) != 1 || got[0] != "old-optin@nurbala.test" {
 			t.Fatalf("after apply %d mailable = %v, want the backfilled opt-in alone", i, got)
 		}
 		all, total, err := st.ListSubscribers(ctx, 50, 0)

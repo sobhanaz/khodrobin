@@ -1,0 +1,661 @@
+<title>Nurbala Decision Trace</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#f8f9fb; --surface:#ffffff; --sunk:#f0f2f6;
+  --ink:#0b0d12; --ink-2:#4c5260; --ink-3:#7d8494;
+  --line:#e2e5ec; --line-2:#ccd1db;
+  --accent:#1d4fd8; --accent-soft:#e6ecfd;
+  --warn:#96670c; --warn-soft:#faf0d9; --bad:#b02113; --bad-soft:#fae5e1;
+  --good:#0b0d12; --good-soft:#f0f2f6;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --fa:"Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+  --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+  --line:#21252e; --line-2:#303641;
+  --accent:#7ea2ff; --accent-soft:#101a33;
+  --warn:#d9a441; --warn-soft:#2b2110; --bad:#f0776c; --bad-soft:#2d1512;
+  --good:#f3f5f9; --good-soft:#21252e;
+}}
+:root[data-theme="dark"]{
+  --ground:#090a0d; --surface:#111318; --sunk:#191c23;
+  --ink:#f3f5f9; --ink-2:#a5abb9; --ink-3:#71788a;
+  --line:#21252e; --line-2:#303641;
+  --accent:#7ea2ff; --accent-soft:#101a33;
+  --warn:#d9a441; --warn-soft:#2b2110; --bad:#f0776c; --bad-soft:#2d1512;
+  --good:#f3f5f9; --good-soft:#21252e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--fa);
+  font-size:15px;line-height:1.75;direction:rtl}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 22px 72px}
+code,.mono,.num{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;
+  font-variant-numeric:tabular-nums}
+
+header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:26px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-family:var(--mono);font-size:26px;font-weight:500;letter-spacing:.14em;
+  margin:0;color:var(--accent)}
+.brand .sub{color:var(--ink-3);font-size:13px}
+.thesis{margin:14px 0 0;font-size:19px;font-weight:500;max-width:60ch;text-wrap:balance;line-height:1.6}
+.thesis em{font-style:normal;color:var(--accent);font-weight:700}
+
+.cases{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:26px}
+.case-btn{font-family:var(--fa);font-size:13px;background:var(--surface);color:var(--ink-2);
+  border:1px solid var(--line);border-radius:2px;padding:7px 12px;cursor:pointer;
+  display:flex;align-items:center;gap:8px;transition:border-color .15s,color .15s}
+.case-btn:hover{border-color:var(--line-2);color:var(--ink)}
+.case-btn .tag{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.case-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.case-btn[aria-selected="true"] .tag{color:rgba(255,255,255,.7)}
+.case-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:3px;
+  padding:24px;margin-bottom:16px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);margin:0 0 14px;direction:ltr;text-align:right}
+
+/* verdict */
+.verdict-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 9px;border-radius:2px;border:1px solid;direction:ltr}
+.c-approve{color:var(--good);border-color:var(--good);background:var(--good-soft)}
+.c-downgrade{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.c-reject,.c-insufficient_evidence{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.headline{font-size:17px;font-weight:500;margin:0;max-width:52ch;line-height:1.6}
+
+/* scale */
+.scale{margin:26px 0 6px}
+.scale-track{position:relative;height:44px}
+.scale-line{position:absolute;top:22px;right:0;left:0;height:1px;background:var(--line-2)}
+.scale-band{position:absolute;top:12px;height:22px;background:var(--accent-soft);
+  border-inline:1px solid var(--accent);border-radius:1px}
+.scale-med{position:absolute;top:6px;width:2px;height:34px;background:var(--accent)}
+.scale-lab{position:absolute;top:0;font-family:var(--mono);font-size:11px;color:var(--ink-2);
+  transform:translateX(50%);direction:ltr;white-space:nowrap}
+.scale-cap{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;
+  color:var(--ink-3);direction:ltr;border-top:1px solid var(--line);padding-top:6px}
+
+/* confidence transition */
+.conf{display:flex;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.conf .lvl{font-family:var(--mono);font-size:15px;font-weight:500;letter-spacing:.06em;direction:ltr}
+.lvl-HIGH{color:var(--good)} .lvl-MEDIUM{color:var(--warn)}
+.lvl-LOW{color:var(--bad)} .lvl-INSUFFICIENT_EVIDENCE{color:var(--bad);font-size:12px}
+.conf .was{color:var(--ink-3);text-decoration:line-through;font-size:13px}
+.conf .arrow{color:var(--ink-3);font-family:var(--mono)}
+.conf .why{color:var(--ink-3);font-size:13px}
+
+/* dimensions */
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);margin-top:18px}
+.dim{background:var(--surface);padding:11px 13px}
+.dim .k{font-size:12px;color:var(--ink-3)}
+.dim .v{font-family:var(--mono);font-size:18px;font-weight:500;margin-top:2px;direction:ltr}
+.dim .bar{height:3px;background:var(--sunk);margin-top:7px;position:relative}
+.dim .bar i{position:absolute;inset-block:0;right:0;background:var(--accent);display:block}
+.dim.risk .bar i{background:var(--bad)}
+
+/* challenge */
+.challenge{margin-top:18px}
+.btn{font-family:var(--fa);font-size:14px;font-weight:500;background:transparent;
+  color:var(--accent);border:1px solid var(--accent);border-radius:2px;padding:9px 18px;
+  cursor:pointer;transition:background .15s,color .15s}
+.btn:hover{background:var(--accent);color:var(--surface)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.btn[disabled]{opacity:.45;cursor:default}
+.checks{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:1px;
+  background:var(--line);border:1px solid var(--line)}
+.checks li{background:var(--surface);padding:10px 13px;display:flex;gap:11px;align-items:flex-start;
+  opacity:0;transform:translateY(-3px);animation:reveal .32s ease forwards}
+@keyframes reveal{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.checks li{animation:none;opacity:1;transform:none}}
+.checks .mark{font-family:var(--mono);font-size:13px;flex:none;width:1.2em}
+.checks .pass .mark{color:var(--good)} .checks .warn .mark{color:var(--warn)}
+.checks .fail .mark{color:var(--bad)}
+.checks .txt{font-size:13.5px;line-height:1.6}
+.checks .code{font-family:var(--mono);font-size:11px;color:var(--ink-3);direction:ltr}
+
+/* trace */
+.trace{list-style:none;margin:0;padding:0}
+.trace li{display:grid;grid-template-columns:auto 128px 1fr;gap:12px;align-items:baseline;
+  padding:8px 0;border-bottom:1px dashed var(--line)}
+.trace li:last-child{border-bottom:0}
+.trace .dot{color:var(--accent);font-size:10px}
+.trace .who{font-family:var(--mono);font-size:12px;color:var(--ink-2);direction:ltr;text-align:right}
+.trace .what{font-size:13.5px;color:var(--ink-2)}
+
+/* answer */
+.answer{white-space:pre-wrap;font-size:14.5px;line-height:1.9;
+  background:var(--sunk);border-radius:2px;padding:18px;border:1px solid var(--line)}
+
+/* ledger */
+details.claim{border-bottom:1px solid var(--line)}
+details.claim:last-of-type{border-bottom:0}
+details.claim summary{cursor:pointer;padding:11px 0;font-size:14px;display:flex;gap:10px;
+  align-items:baseline;list-style:none}
+details.claim summary::-webkit-details-marker{display:none}
+details.claim summary::before{content:"+";font-family:var(--mono);color:var(--accent);flex:none}
+details.claim[open] summary::before{content:"−"}
+.kindtag{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);border:1px solid var(--line-2);padding:1px 5px;border-radius:2px;flex:none;direction:ltr}
+.ev{margin:0 22px 12px 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.ev li{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);direction:ltr;text-align:left;
+  border-right:2px solid var(--line-2);padding-right:9px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:7px 9px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:400}
+td.n{font-family:var(--mono);direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+pre.policy{font-family:var(--mono);font-size:11.5px;line-height:1.65;direction:ltr;text-align:left;
+  background:var(--sunk);border:1px solid var(--line);padding:16px;border-radius:2px;
+  overflow-x:auto;margin:0;color:var(--ink-2)}
+footer{margin-top:34px;padding-top:20px;border-top:1px solid var(--line);
+  color:var(--ink-3);font-size:12.5px;max-width:62ch}
+h2.sec{font-size:13px;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);margin:30px 0 12px;font-weight:400;direction:ltr;text-align:right}
+/* ══ W3 · decision ═══════════════════════════════════════════════════════
+   The corner label is a standing production rule (docs/DEMO_SCRIPT.md): it
+   is persistent, not a title card, so no frame of the recording can be cut
+   out of the panel that says which corpus it came from. */
+.panel{position:relative}
+.corner{position:absolute;top:0;left:0;font-family:var(--mono);font-size:10px;
+  letter-spacing:.12em;padding:3px 9px;border-radius:0 3px 0 3px;direction:ltr;
+  border-inline-end:1px solid;border-block-end:1px solid;pointer-events:none}
+.corner.syn{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.corner.real{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+
+.q{font-size:16px;font-weight:500;background:var(--sunk);border:1px solid var(--line);
+  border-radius:2px;padding:13px 15px;margin:0 0 15px;line-height:1.75}
+.q::before{content:"» ";color:var(--accent);font-family:var(--mono)}
+
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.fact{font-size:12px;border:1px solid var(--line-2);border-radius:2px;padding:3px 9px;
+  color:var(--ink-2);background:var(--surface)}
+.fact b{font-family:var(--mono);font-weight:500;color:var(--ink);direction:ltr;
+  unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.fact.db{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.fact.as{color:var(--ink-3);border-style:dashed}
+.note{font-size:12.5px;color:var(--ink-3);margin:12px 0 0;line-height:1.9;max-width:64ch}
+/* an unparsed fragment is Persian the parser could not read — it stays RTL;
+   forcing it to var(--mono)'s ltr scrambled it into nonsense. */
+.unp{display:inline-block;border:1px dashed var(--line-2);border-radius:2px;
+  padding:0 7px;margin:0 3px;color:var(--ink-2);background:var(--sunk);
+  white-space:nowrap}
+
+.wts{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);margin:15px 0 0}
+.wt{background:var(--surface);padding:9px 11px}
+.wt .k{font-size:11.5px;color:var(--ink-3)}
+.wt .v{font-family:var(--mono);font-size:15px;direction:ltr;margin-top:1px}
+.wt .bar{height:3px;background:var(--sunk);margin-top:6px;position:relative}
+.wt .bar i{position:absolute;inset-block:0;right:0;background:var(--accent);display:block}
+.wt.moved{background:var(--warn-soft)}
+.wt.moved .v{color:var(--warn)} .wt.moved .bar i{background:var(--warn)}
+.wt .from{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);direction:ltr;
+  text-align:right;margin-top:-2px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:3px;padding:14px;background:var(--surface)}
+.card.top{border-color:var(--accent)}
+.card .role{font-size:12px;color:var(--accent);font-weight:500}
+.card .who{font-family:var(--mono);font-size:14px;direction:ltr;text-align:right;margin-top:3px}
+.card .spec{font-size:11.5px;color:var(--ink-3);margin:1px 0 10px;direction:ltr;text-align:right}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:0;font-size:12.5px}
+.card dt{color:var(--ink-3)}
+.card dd{margin:0;font-family:var(--mono);direction:ltr;text-align:left;
+  font-variant-numeric:tabular-nums}
+.card dd.pos{color:var(--good)} .card dd.neg{color:var(--bad)}
+.terms{margin-top:11px;border-top:1px solid var(--line);padding-top:9px}
+.term{display:grid;grid-template-columns:82px 1fr 50px;gap:8px;align-items:center;
+  font-size:11.5px;color:var(--ink-3);padding:1.5px 0}
+.term .tb{height:8px;background:var(--sunk);position:relative}
+.term .tb::before{content:"";position:absolute;top:-1px;bottom:-1px;left:50%;
+  width:1px;background:var(--line-2)}
+.term .tb i{position:absolute;top:0;bottom:0;display:block}
+.term .tb i.pos{left:50%;background:var(--good)}
+.term .tb i.neg{right:50%;background:var(--bad)}
+.term .tv{font-family:var(--mono);direction:ltr;text-align:left;
+  font-variant-numeric:tabular-nums}
+
+.swap{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start;margin-top:15px}
+.swap h4{margin:0 0 8px;font-size:11px;font-family:var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink-3);direction:ltr;text-align:right;font-weight:400}
+.swap ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.swap li{font-family:var(--mono);font-size:12px;direction:ltr;text-align:right;
+  border:1px solid var(--line);padding:7px 10px;border-radius:2px;background:var(--surface)}
+.swap li.chg{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.swap .mid{font-family:var(--mono);color:var(--ink-3);font-size:16px;padding-top:30px}
+@media (max-width:620px){.swap{grid-template-columns:1fr}.swap .mid{display:none}}
+
+.refuse{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad);
+  border-radius:2px;padding:13px 15px;font-size:13.5px;line-height:1.75;margin:0 0 16px}
+.refuse b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;margin-bottom:5px;direction:ltr;text-align:right}
+.refuse code{font-size:12px;color:inherit}
+
+.lg{width:100%;border-collapse:collapse;font-size:12.5px}
+.lg th,.lg td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;
+  vertical-align:top}
+.lg tr:last-child td{border-bottom:0}
+.st{font-family:var(--mono);font-size:10px;letter-spacing:.06em;padding:2px 7px;
+  border:1px solid;border-radius:2px;direction:ltr;white-space:nowrap;display:inline-block}
+.st.obs{color:var(--good);border-color:var(--good);background:var(--good-soft)}
+.st.imp{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.st.abs{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+.lg .rsn{font-size:11.5px;color:var(--ink-3);line-height:1.6;direction:ltr;text-align:left;
+  max-width:44ch}
+.lg .cnt{font-family:var(--mono);direction:ltr;text-align:left;color:var(--ink-2)}
+
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;
+  margin:4px 0 18px}
+.meter .k{font-size:12px;color:var(--ink-3)}
+.meter .v{font-family:var(--mono);font-size:19px;direction:ltr;margin-top:1px}
+.meter .t{height:6px;background:var(--sunk);border:1px solid var(--line);position:relative;
+  margin-top:7px}
+.meter .t i{position:absolute;inset-block:0;right:0;display:block;background:var(--accent)}
+.meter .t i.imp{background:var(--warn)}
+.meter .c{font-size:11px;color:var(--ink-3);margin-top:4px}
+
+.cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);margin-top:4px}
+.cond div{background:var(--surface);padding:9px 11px}
+.cond .k{font-size:11.5px;color:var(--ink-3)}
+.cond .v{font-family:var(--mono);font-size:16px;direction:ltr;margin-top:1px}
+.cond .r{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);direction:ltr;margin-top:2px}
+.cond .unk{color:var(--warn)}
+</style>
+<div class="wrap">
+<header>
+  <div class="brand"><h1>Nurbala</h1>
+    <span class="sub">سامانه‌ی تصمیم‌یار خرید خودروی کارکرده — نمونه‌ی اجرایی</span></div>
+  <p class="thesis">نوربالا محدوده‌ی قیمت پیشنهادی را تخمین می‌زند، بعد <em>تلاش می‌کند خودش را نقض کند</em>.</p>
+</header>
+
+<div class="cases" role="tablist" id="cases"></div>
+
+<section class="panel" id="verdict"></section>
+<section class="panel" id="challenge"></section>
+
+<h2 class="sec">Agent trace</h2>
+<section class="panel"><ul class="trace" id="trace"></ul></section>
+
+<h2 class="sec">Answer</h2>
+<section class="panel"><div class="answer" id="answer"></div></section>
+
+<h2 class="sec">Evidence ledger</h2>
+<section class="panel" id="ledger"></section>
+
+<h2 class="sec">Benchmark — the gate every estimator must pass</h2>
+<section class="panel scroll"><table id="bench"></table></section>
+
+<h2 class="sec">Confidence policy — published rules, not a fitted score</h2>
+<section class="panel"><pre class="policy" id="policy"></pre></section>
+
+<!-- ══ W3 · decision ═══════════════════════════════════════════════════
+     Everything above is W1/W2: one listing, appraised. Everything below is
+     W3: a Persian sentence in, a ranked decision out — which is what the
+     product thesis actually claims to be. The two corpora are never mixed
+     and every panel carries its own corner label. -->
+
+<h2 class="sec">Decision — یک جمله‌ی فارسی، یک انتخاب قابل دفاع</h2>
+
+<div class="cases" role="tablist" id="qtabs"></div>
+<section class="panel" id="intent"></section>
+<section class="panel" id="short"></section>
+
+<h2 class="sec">پروفایل وزن عوض می‌شود — ترتیب عوض می‌شود</h2>
+<section class="panel" id="swapp"></section>
+
+<h2 class="sec">وقتی گزینه‌ای نیست — نردبان تخفیف شرط‌ها</h2>
+<section class="panel" id="relax"></section>
+
+<h2 class="sec">Decision ledger — روی داده‌ی واقعی، بدون شورت‌لیست</h2>
+<section class="panel" id="realdec"></section>
+
+<footer>
+  همه‌ی اعداد این صفحه خروجی واقعی همان کدی است که تست‌ها را اجرا می‌کند — هیچ مقداری دستی نوشته نشده.
+  کورپوس این نمونه مصنوعی است و فقط درستیِ خودِ سامانه را نشان می‌دهد، نه اعتبار بازار واقعی.
+  برآوردها از <strong>قیمت‌های پیشنهادی مشاهده‌شده</strong> ساخته می‌شوند، نه قیمت معامله.
+</footer>
+</div>
+<script>
+const D = {"cases": [{"label": "A", "title": "شواهد قوی — برآورد تأییدشده", "decision": "approve", "status": "HIGH", "status_before": "HIGH", "downgrade_reasons": [], "estimate": {"0.15": 1207084351.5342472, "0.35": 1349947971.0257862, "0.5": 1444041277.6748486, "0.85": 1765260006.0252888}, "confidence": {"evidence": 1.0, "comparable": 1.0, "temporal": 1.0, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 0, "score": 1.0, "notes": ["قوی — پنج روز یا بیشتر مشاهده‌ی تأییدشده", "پوشش کامل — کمتر از ۱۰٪ نامعلوم", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [], "trace": [{"agent": "Evidence", "summary": "5 مشاهده · 0 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "نشانه‌ی مهمی نبود"}, {"agent": "Adversarial", "summary": "تناقض مهمی پیدا نشد"}, {"agent": "Judge", "summary": "APPROVE · اطمینان HIGH"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "جایگاه این آگهی در توزیع قیمت‌های پیشنهادی مشاهده‌شده: 1.21 تا 1.77 میلیارد\n\nشواهد: 38 آگهی مشابه (مدل، سال و کارکرد نزدیک)\nتاریخچه: از شروع رصد ما حداقل 4 روز در بازار بوده\n\nاطمینان: HIGH\n  • بازبینی انتقادی تناقض مهمی پیدا نکرد.\nضعیف‌ترین بُعد: شواهد مشاهده‌شده (100%)\n\nاین برآورد از قیمت‌های پیشنهادی مشاهده‌شده ساخته شده، نه از قیمت معامله.", "claims": [{"text": "از شروع رصد ما حداقل 4 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: present", "kind": "observation", "on": "2026-09-09"}, {"id": "obs:trk_000001:2026-09-10", "summary": "2026-09-10: present", "kind": "observation", "on": "2026-09-10"}]}, {"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.21 تا 1.77 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}, {"label": "B", "title": "آگهی مشابه کم — اطمینان پایین", "decision": "insufficient_evidence", "status": "INSUFFICIENT_EVIDENCE", "status_before": "INSUFFICIENT_EVIDENCE", "downgrade_reasons": ["تخمین بر پایه‌ی آگهی‌های واقعاً مشابه نیست؛ فقط همین مدل.", "فقط 4 آگهی مشابه پیدا شد.", "کل بازه از 4 آگهی درآمده؛ یک آگهی پرت می‌تواند آن را جابه‌جا کند."], "estimate": {"0.15": 1543980729.689693, "0.35": 1726717483.0808654, "0.5": 1847072164.238219, "0.85": 2257942809.6559405}, "confidence": {"evidence": 0.65, "comparable": 0.08733333333333333, "temporal": 1.0, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 1.0, "score": 0.40183333333333343, "notes": ["متوسط — سه تا چهار روز", "پوشش کامل — کمتر از ۱۰٪ نامعلوم", "سقف رده‌ی model_only × 4 آگهی"]}, "findings": [{"code": "weak_comparable_tier", "severity": "high", "text": "تخمین بر پایه‌ی آگهی‌های واقعاً مشابه نیست؛ فقط همین مدل.", "action": "downgrade", "hard": false, "evidence_ids": ["comp:rare_q"]}, {"code": "sparse_comparables", "severity": "high", "text": "فقط 4 آگهی مشابه پیدا شد.", "action": "downgrade", "hard": false, "evidence_ids": ["comp:rare_q"]}, {"code": "estimate_dominated_by_few", "severity": "high", "text": "کل بازه از 4 آگهی درآمده؛ یک آگهی پرت می‌تواند آن را جابه‌جا کند.", "action": "downgrade", "hard": false, "evidence_ids": ["comp:rare_q"]}], "trace": [{"agent": "Evidence", "summary": "4 مشاهده · 0 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی model_only · 4 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "2 نشانه"}, {"agent": "Adversarial", "summary": "1 چالش"}, {"agent": "Judge", "summary": "INSUFFICIENT_EVIDENCE · اطمینان INSUFFICIENT_EVIDENCE"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "جایگاه این آگهی در توزیع قیمت‌های پیشنهادی مشاهده‌شده: 1.54 تا 2.26 میلیارد\n\nچرا برآورد نمی‌دهیم:\n  • تخمین بر پایه‌ی آگهی‌های واقعاً مشابه نیست؛ فقط همین مدل.\n  • فقط 4 آگهی مشابه پیدا شد.\n  • کل بازه از 4 آگهی درآمده؛ یک آگهی پرت می‌تواند آن را جابه‌جا کند.\n\nکاری که می‌توانیم بکنیم: آگهی‌های موجود را نشان دهیم، ریسک‌های متن آگهی را دربیاوریم، و بگوییم چه چیزی را باید از فروشنده بپرسید.", "claims": [{"text": "از شروع رصد ما حداقل 3 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: present", "kind": "observation", "on": "2026-09-09"}]}, {"text": "4 آگهی از همین مدل — مشابه نیستند", "kind": "observed", "evidence": [{"id": "comp:rare_q", "summary": "tier=model_only n=4 dispersion=0.053", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.54 تا 2.26 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}, {"label": "C", "title": "تجدید آگهی و کاهش قیمت", "decision": "approve", "status": "HIGH", "status_before": "HIGH", "downgrade_reasons": [], "estimate": {"0.15": 1207084351.5342472, "0.35": 1349947971.0257862, "0.5": 1444041277.6748486, "0.85": 1765260006.0252888}, "confidence": {"evidence": 1.0, "comparable": 1.0, "temporal": 1.0, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 0.1, "score": 0.97, "notes": ["قوی — پنج روز یا بیشتر مشاهده‌ی تأییدشده", "پوشش کامل — کمتر از ۱۰٪ نامعلوم", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [{"code": "reposted", "severity": "low", "text": "این خودرو 1 بار تجدید آگهی شده؛ تاریخ نمایش‌داده‌شده سن واقعی آگهی نیست.", "action": "approve", "hard": false, "evidence_ids": ["obs:trk_000001:2026-09-06", "obs:trk_000001:2026-09-07", "obs:trk_000001:2026-09-08"]}], "trace": [{"agent": "Evidence", "summary": "6 مشاهده · 0 روز نامعلوم · 1 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "1 نشانه"}, {"agent": "Adversarial", "summary": "تناقض مهمی پیدا نشد"}, {"agent": "Judge", "summary": "APPROVE · اطمینان HIGH"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "جایگاه این آگهی در توزیع قیمت‌های پیشنهادی مشاهده‌شده: 1.21 تا 1.77 میلیارد\n\nشواهد: 38 آگهی مشابه (مدل، سال و کارکرد نزدیک)\nتاریخچه: از شروع رصد ما حداقل 5 روز در بازار بوده و 1 بار تجدید آگهی شده\nقیمت 2 بار کاهش یافته (از 1.50 به 1.42 میلیارد).\n\nاطمینان: HIGH\n  • بازبینی انتقادی تناقض مهمی پیدا نکرد.\nضعیف‌ترین بُعد: شواهد مشاهده‌شده (100%)\n\nاین برآورد از قیمت‌های پیشنهادی مشاهده‌شده ساخته شده، نه از قیمت معامله.", "claims": [{"text": "از شروع رصد ما حداقل 5 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: present", "kind": "observation", "on": "2026-09-09"}, {"id": "obs:trk_000001:2026-09-10", "summary": "2026-09-10: absent", "kind": "observation", "on": "2026-09-10"}, {"id": "obs:trk_000001:2026-09-11", "summary": "2026-09-11: present", "kind": "observation", "on": "2026-09-11"}]}, {"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.21 تا 1.77 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}, {"label": "D", "title": "شکاف نامعلوم — غیبت فرض نمی‌شود", "decision": "downgrade", "status": "MEDIUM", "status_before": "HIGH", "downgrade_reasons": ["3 روز وضعیت این آگهی برای ما نامعلوم بوده."], "estimate": {"0.15": 1207084351.5342472, "0.35": 1349947971.0257862, "0.5": 1444041277.6748486, "0.85": 1765260006.0252888}, "confidence": {"evidence": 0.65, "comparable": 1.0, "temporal": 0.3, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 0.25, "score": 0.7500000000000001, "notes": ["متوسط — سه تا چهار روز", "شکاف زیاد — ۳۰ تا ۵۰٪ نامعلوم", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [{"code": "observation_gap", "severity": "medium", "text": "3 روز وضعیت این آگهی برای ما نامعلوم بوده.", "action": "downgrade", "hard": false, "evidence_ids": ["obs:trk_000001:2026-09-06", "obs:trk_000001:2026-09-07", "obs:trk_000001:2026-09-08"]}], "trace": [{"agent": "Evidence", "summary": "6 مشاهده · 3 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "1 نشانه"}, {"agent": "Adversarial", "summary": "تناقض مهمی پیدا نشد"}, {"agent": "Judge", "summary": "DOWNGRADE · اطمینان HIGH ← MEDIUM"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "جایگاه این آگهی در توزیع قیمت‌های پیشنهادی مشاهده‌شده: 1.21 تا 1.77 میلیارد\n\nشواهد: 38 آگهی مشابه (مدل، سال و کارکرد نزدیک)\nتاریخچه: از شروع رصد ما حداقل 5 روز در بازار بوده؛ 3 روز وضعیتش نامعلوم بوده\n\nاطمینان: HIGH ← MEDIUM (پس از بازبینی انتقادی)\n  • 3 روز وضعیت این آگهی برای ما نامعلوم بوده.\nضعیف‌ترین بُعد: تازگی داده (30%)\n\nاین برآورد از قیمت‌های پیشنهادی مشاهده‌شده ساخته شده، نه از قیمت معامله.", "claims": [{"text": "از شروع رصد ما حداقل 5 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: unknown", "kind": "observation", "on": "2026-09-09"}, {"id": "obs:trk_000001:2026-09-10", "summary": "2026-09-10: unknown", "kind": "observation", "on": "2026-09-10"}, {"id": "obs:trk_000001:2026-09-11", "summary": "2026-09-11: unknown", "kind": "observation", "on": "2026-09-11"}]}, {"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.21 تا 1.77 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}, {"label": "E", "title": "بازبینی انتقادی: وتوی سخت", "decision": "reject", "status": "INSUFFICIENT_EVIDENCE", "status_before": "HIGH", "downgrade_reasons": ["قیمت این آگهی بیرون از محدوده‌ی مشاهده‌شده‌ی این مدل است؛ برآورد ما برای چنین موردی اعتبار ندارد."], "estimate": {"0.15": 1207084351.5342472, "0.35": 1349947971.0257862, "0.5": 1444041277.6748486, "0.85": 1765260006.0252888}, "confidence": {"evidence": 1.0, "comparable": 1.0, "temporal": 1.0, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 0.5, "score": 0.85, "notes": ["قوی — پنج روز یا بیشتر مشاهده‌ی تأییدشده", "پوشش کامل — کمتر از ۱۰٪ نامعلوم", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [{"code": "outside_observed_distribution", "severity": "high", "text": "قیمت این آگهی بیرون از محدوده‌ی مشاهده‌شده‌ی این مدل است؛ برآورد ما برای چنین موردی اعتبار ندارد.", "action": "reject", "hard": true, "evidence_ids": ["adv:range:l17"]}], "trace": [{"agent": "Evidence", "summary": "5 مشاهده · 0 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "نشانه‌ی مهمی نبود"}, {"agent": "Adversarial", "summary": "1 چالش"}, {"agent": "Judge", "summary": "REJECT · اطمینان HIGH ← INSUFFICIENT_EVIDENCE"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "برای این آگهی برآورد قابل اتکایی نداریم.\n\nچرا برآورد نمی‌دهیم:\n  • قیمت این آگهی بیرون از محدوده‌ی مشاهده‌شده‌ی این مدل است؛ برآورد ما برای چنین موردی اعتبار ندارد.\n\nکاری که می‌توانیم بکنیم: آگهی‌های موجود را نشان دهیم، ریسک‌های متن آگهی را دربیاوریم، و بگوییم چه چیزی را باید از فروشنده بپرسید.", "claims": [{"text": "از شروع رصد ما حداقل 4 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: present", "kind": "observation", "on": "2026-09-09"}, {"id": "obs:trk_000001:2026-09-10", "summary": "2026-09-10: present", "kind": "observation", "on": "2026-09-10"}]}, {"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.21 تا 1.77 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}, {"label": "F", "title": "برآوردگر پذیرفته نشده — سرو نمی‌شود", "decision": "reject", "status": "INSUFFICIENT_EVIDENCE", "status_before": "MEDIUM", "downgrade_reasons": ["هیچ برآوردگری از دروازه‌ی پذیرش عبور نکرده است."], "estimate": {}, "confidence": {"evidence": 1.0, "comparable": 1.0, "temporal": 1.0, "calibration": 0.0, "data_quality": 0.4, "anomaly_risk": 0.5, "score": 0.53, "notes": ["قوی — پنج روز یا بیشتر مشاهده‌ی تأییدشده", "پوشش کامل — کمتر از ۱۰٪ نامعلوم", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [{"code": "estimator_not_accepted", "severity": "high", "text": "هیچ برآوردگری از دروازه‌ی پذیرش عبور نکرده است.", "action": "reject", "hard": true, "evidence_ids": ["bench:global-quantiles"]}], "trace": [{"agent": "Evidence", "summary": "5 مشاهده · 0 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "هیچ برآوردگری پذیرفته نشده"}, {"agent": "Risk", "summary": "1 نشانه"}, {"agent": "Adversarial", "summary": "تناقض مهمی پیدا نشد"}, {"agent": "Judge", "summary": "REJECT · اطمینان MEDIUM ← INSUFFICIENT_EVIDENCE"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "برای این آگهی برآورد قابل اتکایی نداریم.\n\nچرا برآورد نمی‌دهیم:\n  • هیچ برآوردگری از دروازه‌ی پذیرش عبور نکرده است.\n\nکاری که می‌توانیم بکنیم: آگهی‌های موجود را نشان دهیم، ریسک‌های متن آگهی را دربیاوریم، و بگوییم چه چیزی را باید از فروشنده بپرسید.", "claims": [{"text": "از شروع رصد ما حداقل 4 روز در بازار بوده", "kind": "observed", "evidence": [{"id": "obs:trk_000001:2026-09-06", "summary": "2026-09-06: present", "kind": "observation", "on": "2026-09-06"}, {"id": "obs:trk_000001:2026-09-07", "summary": "2026-09-07: present", "kind": "observation", "on": "2026-09-07"}, {"id": "obs:trk_000001:2026-09-08", "summary": "2026-09-08: present", "kind": "observation", "on": "2026-09-08"}, {"id": "obs:trk_000001:2026-09-09", "summary": "2026-09-09: present", "kind": "observation", "on": "2026-09-09"}, {"id": "obs:trk_000001:2026-09-10", "summary": "2026-09-10: present", "kind": "observation", "on": "2026-09-10"}]}, {"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}], "unsupported": 0}, {"label": "H", "title": "بدون تاریخچه‌ی رصد", "decision": "insufficient_evidence", "status": "INSUFFICIENT_EVIDENCE", "status_before": "INSUFFICIENT_EVIDENCE", "downgrade_reasons": [], "estimate": {"0.15": 1207084351.5342472, "0.35": 1349947971.0257862, "0.5": 1444041277.6748486, "0.85": 1765260006.0252888}, "confidence": {"evidence": 0.0, "comparable": 1.0, "temporal": 0.0, "calibration": 1.0, "data_quality": 1.0, "anomaly_risk": 0, "score": 0.65, "notes": ["هیچ مشاهده‌ی تأییدشده‌ای نداریم", "بازه‌ی مشاهده‌ای وجود ندارد", "سقف رده‌ی strict × 38 آگهی"]}, "findings": [], "trace": [{"agent": "Evidence", "summary": "1 مشاهده · 0 روز نامعلوم · 0 تجدید آگهی"}, {"agent": "Comparables", "summary": "رده‌ی strict · 38 آگهی"}, {"agent": "Estimation", "summary": "log-linear-ridge پذیرفته شد"}, {"agent": "Risk", "summary": "نشانه‌ی مهمی نبود"}, {"agent": "Adversarial", "summary": "تناقض مهمی پیدا نشد"}, {"agent": "Judge", "summary": "INSUFFICIENT_EVIDENCE · اطمینان INSUFFICIENT_EVIDENCE"}, {"agent": "Explanation", "summary": "پاسخ فارسی تولید شد"}], "explanation": "جایگاه این آگهی در توزیع قیمت‌های پیشنهادی مشاهده‌شده: 1.21 تا 1.77 میلیارد\n\nچرا برآورد نمی‌دهیم:\n\nکاری که می‌توانیم بکنیم: آگهی‌های موجود را نشان دهیم، ریسک‌های متن آگهی را دربیاوریم، و بگوییم چه چیزی را باید از فروشنده بپرسید.", "claims": [{"text": "38 آگهی مشابه (مدل، سال و کارکرد نزدیک)", "kind": "observed", "evidence": [{"id": "comp:l17", "summary": "tier=strict n=38 dispersion=0.250", "kind": "comparable", "on": null}]}, {"text": "محدوده‌ی تخمینی قیمت پیشنهادی: 1.21 تا 1.77 میلیارد", "kind": "estimated", "evidence": [{"id": "bench:log-linear-ridge:accepted", "summary": "log-linear-ridge passed AcceptanceGate", "kind": "benchmark", "on": null}]}], "unsupported": 0}], "policy": "CONFIDENCE POLICY (published rules, not a fitted model)\n──────────────────────────────────────────────────────────\nevidence_strength — by days CONFIRMED present\n    >=    5 days → 1.00   قوی — پنج روز یا بیشتر مشاهده‌ی تأییدشده\n    >=    3 days → 0.65   متوسط — سه تا چهار روز\n    >=    1 days → 0.35   ضعیف — یک تا دو روز\n    >=    0 days → 0.00   هیچ مشاهده‌ی تأییدشده‌ای نداریم\ntemporal_strength — by fraction of span that was KNOWN\n    >=  90%      → 1.00   پوشش کامل — کمتر از ۱۰٪ نامعلوم\n    >=  70%      → 0.60   شکاف متوسط — ۱۰ تا ۳۰٪ نامعلوم\n    >=  50%      → 0.30   شکاف زیاد — ۳۰ تا ۵۰٪ نامعلوم\n    >=   0%      → 0.10   بیشتر بازه نامعلوم بوده\ncomparable_strength — tier ceiling x count, minus dispersion\n    strict           ceiling 1.00\n    relaxed_mileage  ceiling 0.70\n    relaxed_year     ceiling 0.45\n    model_only       ceiling 0.20\n    global           ceiling 0.00\n    count saturates at 30; floor 0.35\n    dispersion > 40% → x0.75\noverall status\n    >= 0.68 HIGH · >= 0.42 MEDIUM · else LOW\n    any core dimension < 0.20 → INSUFFICIENT_EVIDENCE", "benchmark": {"global-quantiles": {"pinball": 137371363.13509047, "crossing": 0.0, "cov_err": 0.027966101694915257}, "comparable-quantiles": {"pinball": 67243133.24969277, "crossing": 0.0, "cov_err": 0.032687651331719136}}};
+const FA = n => n.toLocaleString('fa-IR');
+const B = v => (v/1e9).toLocaleString('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = s => document.querySelector(s);
+
+const SEV = {low:['warn','!'], medium:['warn','!'], high:['fail','×']};
+
+function scale(est){
+  const lo=est['0.15'], mid=est['0.5'], hi=est['0.85'];
+  const pad=(hi-lo)*0.35, a=lo-pad, b=hi+pad, W=x=>((x-a)/(b-a))*100;
+  return `<div class="scale"><div class="scale-track">
+    <div class="scale-line"></div>
+    <div class="scale-band" style="right:${W(lo)}%;width:${W(hi)-W(lo)}%"></div>
+    <div class="scale-med" style="right:calc(${W(mid)}% - 1px)"></div>
+    <div class="scale-lab" style="right:${W(lo)}%">${B(lo)}</div>
+    <div class="scale-lab" style="right:${W(hi)}%">${B(hi)}</div>
+  </div><div class="scale-cap"><span>${B(a)}</span>
+    <span>میلیارد تومان · میانه ${B(mid)}</span><span>${B(b)}</span></div></div>`;
+}
+
+function dims(c){
+  const rows=[['شواهد مشاهده‌شده','evidence'],['آگهی مشابه','comparable'],
+    ['تازگی داده','temporal'],['کالیبراسیون','calibration'],['کیفیت داده','data_quality']];
+  let h=rows.map(([k,key])=>`<div class="dim"><div class="k">${k}</div>
+    <div class="v">${Math.round(c.confidence[key]*100)}%</div>
+    <div class="bar"><i style="width:${c.confidence[key]*100}%"></i></div></div>`).join('');
+  h+=`<div class="dim risk"><div class="k">ریسک ناهنجاری</div>
+    <div class="v">${Math.round(c.confidence.anomaly_risk*100)}%</div>
+    <div class="bar"><i style="width:${c.confidence.anomaly_risk*100}%"></i></div></div>`;
+  return `<div class="dims">${h}</div>`;
+}
+
+function render(i){
+  const c = D.cases[i];
+  document.querySelectorAll('.case-btn').forEach((b,j)=>b.setAttribute('aria-selected', j===i));
+
+  const moved = c.status !== c.status_before;
+  $('#verdict').innerHTML = `
+    <p class="eyebrow">Verdict · case ${c.label}</p>
+    <div class="verdict-top">
+      <p class="headline">${c.title}</p>
+      <span class="chip c-${c.decision}">${c.decision.replace(/_/g,' ')}</span>
+    </div>
+    ${Object.keys(c.estimate).length ? scale(c.estimate)
+      : `<p style="color:var(--ink-3);margin:20px 0 0;font-size:14px">
+         محدوده‌ای نمایش داده نمی‌شود — شواهد کافی نبود.</p>`}
+    <div class="conf">
+      ${moved?`<span class="was lvl">${c.status_before}</span><span class="arrow">←</span>`:''}
+      <span class="lvl lvl-${c.status}">${c.status.replace(/_/g,' ')}</span>
+      <span class="why">${moved?'پس از بازبینی انتقادی':'بدون تغییر پس از بازبینی'}</span>
+    </div>
+    ${dims(c)}`;
+
+  const findings = c.findings;
+  $('#challenge').innerHTML = `
+    <p class="eyebrow">Adversarial review</p>
+    <p style="margin:0 0 4px;font-size:14px;color:var(--ink-2);max-width:56ch">
+      بازبین قطعی است، نه مدل زبانی: نه می‌شود از یافته‌اش منصرفش کرد، نه یافته‌ی بی‌وجود می‌سازد.</p>
+    <div class="challenge">
+      <button class="btn" id="go">این برآورد را به چالش بکش</button>
+      <ul class="checks" id="checks" hidden></ul>
+    </div>`;
+
+  $('#go').addEventListener('click', e => {
+    e.target.disabled = true;
+    const ul = $('#checks'); ul.hidden = false; ul.innerHTML = '';
+    const items = findings.length ? findings.map(f => {
+      const [cls, mk] = SEV[f.severity];
+      return {cls: f.hard?'fail':cls, mk: f.hard?'×':mk,
+              txt: f.text, code: `${f.code} · ${f.severity}${f.hard?' · HARD VETO':''}`};
+    }) : [{cls:'pass', mk:'✓', txt:'تناقض مهمی پیدا نشد.', code:'no_material_contradiction'}];
+    items.forEach((it,k)=>{
+      const li=document.createElement('li');
+      li.className=it.cls; li.style.animationDelay=(k*180)+'ms';
+      li.innerHTML=`<span class="mark">${it.mk}</span><span><span class="txt">${it.txt}</span><br>
+        <span class="code">${it.code}</span></span>`;
+      ul.appendChild(li);
+    });
+    if(moved){
+      const li=document.createElement('li');
+      li.className='warn'; li.style.animationDelay=(items.length*180)+'ms';
+      li.innerHTML=`<span class="mark">→</span><span><span class="txt">
+        قاضی اطمینان را از ${c.status_before} به ${c.status} کاهش داد.</span><br>
+        <span class="code">judge · downgrade</span></span>`;
+      ul.appendChild(li);
+    }
+  });
+
+  $('#trace').innerHTML = c.trace.map(t=>
+    `<li><span class="dot">●</span><span class="who">${t.agent}</span>
+     <span class="what">${t.summary}</span></li>`).join('');
+
+  $('#answer').textContent = c.explanation;
+
+  $('#ledger').innerHTML = `<p class="eyebrow">${c.claims.length} claims · ${c.unsupported} unsupported</p>`
+    + c.claims.map(cl=>`<details class="claim"><summary>
+        <span class="kindtag">${cl.kind}</span><span>${cl.text}</span></summary>
+        <ul class="ev">${cl.evidence.map(e=>
+          `<li>${e.id}${e.on?' · '+e.on:''}<br>${e.summary}</li>`).join('')}</ul></details>`).join('');
+}
+
+$('#cases').innerHTML = D.cases.map((c,i)=>
+  `<button class="case-btn" role="tab" aria-selected="false">
+     <span class="tag">${c.label}</span>${c.title}</button>`).join('');
+document.querySelectorAll('.case-btn').forEach((b,i)=>b.addEventListener('click',()=>render(i)));
+
+$('#bench').innerHTML = `<thead><tr><th>estimator</th><th>pinball</th>
+  <th>crossing</th><th>max coverage err</th></tr></thead><tbody>` +
+  Object.entries(D.benchmark).sort((a,b)=>a[1].pinball-b[1].pinball).map(([k,v])=>
+  `<tr><td class="n">${k}</td><td class="n">${Math.round(v.pinball).toLocaleString('en-US')}</td>
+   <td class="n">${(v.crossing*100).toFixed(1)}%</td>
+   <td class="n">${v.cov_err.toFixed(3)}</td></tr>`).join('') + '</tbody>';
+
+$('#policy').textContent = D.policy;
+render(3);
+
+/* ══ W3 · decision ═══════════════════════════════════════════════════════
+   R is demo/ranking_data.json, inlined by demo/wire_ranking.py so the page
+   still opens with no server. Re-run `python3 demo/export_ranking.py`, then
+   `python3 demo/wire_ranking.py`. Nothing below is hand-written. */
+const R = /*W3-DATA-START*/{"synthetic":{"corpus":{"rows":1800,"pool":552,"estimator":"log-linear-ridge","gated":true},"shortlist":{"query":"ماشین اول خانواده، تصادفی نباشه، بودجه ۱.۵ میلیارد","intent":{"budget_max":1500000000,"budget_hard":true,"models":[],"year_min":null,"max_km":null,"use_case":"family_first_car","deal_breakers":["accident"],"risk_profile":"risk_averse","assumptions":["عدد قیمت را سقف بودجه فرض کردیم","وزن‌ها از پیش‌فرض «family_first_car» شروع شد — قابل تغییر است"],"unparsed":["ماشین اول خانواده"," تصادفی نباشه"," بودجه 1","5 میلیارد"],"weights":{"value":0.22,"risk":0.4,"running_cost":0.12,"liquidity":0.08,"mileage":0.15,"recency":0.03}},"considered":552,"candidates":413,"relaxed":false,"relaxation_fa":"","items":[{"rank":1,"id":"l907","model":"206","year":1393,"km":174538.0,"asking":592984063.2664899,"role":"بهترین تطابق کلی","estimate":718209534.2070984,"opportunity":119133227.44768378,"damage":6092243.49292472,"score":0.18181840470621607,"terms":{"value":0.21181169791136562,"risk":-0.011197695463756367,"running_cost":-0.03569465576787149,"liquidity":0.08,"mileage":-0.09010094197352167,"recency":0.027}},{"rank":2,"id":"l1764","model":"pride","year":1397,"km":35061.0,"asking":791733448.408361,"role":"امن‌ترین گزینه","estimate":606252508.5317804,"opportunity":-203373919.89465922,"damage":17892980.01807862,"score":0.1424920150457341,"terms":{"value":0.12235335642711481,"risk":-0.042499724403850934,"running_cost":-0.035534794603574615,"liquidity":0.08,"mileage":-0.010826822373955151,"recency":0.028999999999999998}},{"rank":3,"id":"l770","model":"tiba","year":1399,"km":26941.0,"asking":786222810.6672922,"role":"بیشترین صرفه","estimate":829225910.3410323,"opportunity":31987486.003402486,"damage":11015613.670337545,"score":0.12042603718150922,"terms":{"value":0.18763885845256956,"risk":-0.01834420437077392,"running_cost":-0.04865693430671427,"liquidity":0.0,"mileage":-0.006211682593572148,"recency":0.006}}]},"reweighted":{"query":"ماشین اول خانواده، تصادفی نباشه، بودجه ۱.۵ میلیارد","intent":{"budget_max":1500000000,"budget_hard":true,"models":[],"year_min":null,"max_km":null,"use_case":"family_first_car","deal_breakers":["accident"],"risk_profile":"risk_averse","assumptions":["عدد قیمت را سقف بودجه فرض کردیم","وزن‌ها از پیش‌فرض «family_first_car» شروع شد — قابل تغییر است"],"unparsed":["ماشین اول خانواده"," تصادفی نباشه"," بودجه 1","5 میلیارد"],"weights":{"value":0.1,"risk":0.65,"running_cost":0.05,"liquidity":0.05,"mileage":0.1,"recency":0.05}},"considered":552,"candidates":413,"relaxed":false,"relaxation_fa":"","items":[{"rank":1,"id":"l907","model":"206","year":1393,"km":174538.0,"asking":592984063.2664899,"role":"بهترین تطابق کلی","estimate":718209534.2070984,"opportunity":119133227.44768378,"damage":6092243.49292472,"score":0.09814172149093453,"terms":{"value":0.0962780445051662,"risk":-0.018196255128604098,"running_cost":-0.014872773236613122,"liquidity":0.05,"mileage":-0.06006729464901445,"recency":0.045000000000000005}},{"rank":2,"id":"l19","model":"206","year":1397,"km":48243.0,"asking":1274308809.8712277,"role":"امن‌ترین گزینه","estimate":1056385183.5473944,"opportunity":-234619871.30550677,"damage":16696244.981673406,"score":0.07828799910799569,"terms":{"value":0.05167555800333956,"risk":-0.035906157278576406,"running_cost":-0.02193537778577201,"liquidity":0.05,"mileage":-0.012212690497662118,"recency":0.04666666666666667}},{"rank":3,"id":"l770","model":"tiba","year":1399,"km":26941.0,"asking":786222810.6672922,"role":"بیشترین صرفه","estimate":829225910.3410323,"opportunity":31987486.003402486,"damage":11015613.670337545,"score":0.04106621374636011,"terms":{"value":0.08529039020571344,"risk":-0.02980933210250762,"running_cost":-0.020273722627797613,"liquidity":0.0,"mileage":-0.004141121729048099,"recency":0.010000000000000002}}]},"second":{"query":"ماشین برای اسنپ، کم‌مصرف، قطعاتش ارزون باشه، زیر ۸۰۰ میلیون","intent":{"budget_max":800000000,"budget_hard":true,"models":[],"year_min":null,"max_km":null,"use_case":"ride_hailing","deal_breakers":[],"risk_profile":"balanced","assumptions":["وزن‌ها از پیش‌فرض «ride_hailing» شروع شد — قابل تغییر است"],"unparsed":["ماشین برای اسنپ"," کم مصرف"," قطعاتش ارزون باشه"],"weights":{"value":0.22727272727272727,"risk":0.22727272727272727,"running_cost":0.36363636363636365,"liquidity":0.09090909090909091,"mileage":0.07272727272727272,"recency":0.01818181818181818}},"considered":552,"candidates":156,"relaxed":false,"relaxation_fa":"","items":[{"rank":1,"id":"l1584","model":"pride","year":1398,"km":70798.0,"asking":716077219.6264627,"role":"بهترین تطابق کلی","estimate":712529045.6100601,"opportunity":-54189342.160906956,"damage":50641168.14450435,"score":0.14480594511533498,"terms":{"value":0.09631590967263268,"risk":-0.034857215595925695,"running_cost":-0.0027673900715040876,"liquidity":0.09090909090909091,"mileage":-0.015097480101989146,"recency":0.010303030303030302}},{"rank":2,"id":"l553","model":"206","year":1392,"km":98050.0,"asking":780669116.507983,"role":"امن‌ترین گزینه","estimate":854725880.3598152,"opportunity":14970832.479959108,"damage":59085931.37187316,"score":0.14073453995305063,"terms":{"value":0.12253703119200676,"risk":-0.03384567138122402,"running_cost":-0.025349455337471745,"liquidity":0.09090909090909091,"mileage":-0.022607364520260388,"recency":0.00909090909090909}},{"rank":3,"id":"l907","model":"206","year":1393,"km":174538.0,"asking":592984063.2664899,"role":"بیشترین صرفه","estimate":829370296.6193246,"opportunity":229351063.87630814,"damage":7035169.4765265435,"score":0.13163423837274021,"terms":{"value":0.2038163241953191,"risk":-0.0022875960818608257,"running_cost":-0.13348191181416208,"liquidity":0.09090909090909091,"mileage":-0.04368530519928323,"recency":0.016363636363636365}}]},"refusal":{"query":"پراید بدون رنگ، مدل ۱۴۰۱ به بالا، کارکرد زیر ۲۰ هزار، تا ۵۰۰ میلیون","intent":{"budget_max":20000000,"budget_hard":true,"models":["pride"],"year_min":1401,"max_km":20000,"use_case":"unspecified","deal_breakers":["repaint"],"risk_profile":"balanced","assumptions":[],"unparsed":["   به بالا"," تا 500 میلیون"],"weights":{"value":0.35,"risk":0.25,"running_cost":0.15,"liquidity":0.1,"mileage":0.1,"recency":0.05}},"considered":552,"candidates":0,"relaxed":true,"relaxation_fa":"با شرایط دقیق شما گزینه‌ی کافی نبود، پس: بودجه ۱۰٪ افزایش یافت؛ سقف کارکرد ۳۰٪ بالاتر رفت؛ یک سال مدل پایین‌تر هم بررسی شد","items":[]}},"real":{"corpus":{"parsed":221,"eligible":155,"source":"Bama, Run 3, collected 2026-09-07"},"condition":{"unknown":15,"intact":108,"minor_paint":45,"multi_paint":37,"replaced_part":12,"accident":4},"condition_risk":{"intact":0.05,"minor_paint":0.2,"unknown":0.35,"multi_paint":0.5,"replaced_part":0.65,"accident":0.85},"query":"ماشین اول خانواده، تصادفی نباشه، بودجه ۱.۵ میلیارد","candidates":147,"excluded_by_deal_breaker":3,"shortlist_refused":"no estimator clears the acceptance gate on any real corpus, so Ranker.score raises NotBenchmarked","inputs":[{"name":"hard_filter_pass","what":"did this candidate satisfy the stated constraints","present":147,"of":147},{"name":"price_delta_to_estimate","what":"asking price against the market estimate","present":0,"of":147},{"name":"risk_score","what":"priced body/accident risk","present":147,"of":147},{"name":"mileage","what":"odometer reading","present":147,"of":147},{"name":"year","what":"model year","present":147,"of":147},{"name":"running_cost_signals","what":"ownership cost proxy","present":0,"of":147},{"name":"reliability_signals","what":"liquidity / resale proxy","present":0,"of":147},{"name":"recency","what":"how long the listing has been observed","present":0,"of":147}],"completeness":0.5,"observed_completeness":0.49404761904761907,"imputed_rows":7,"missing":{"price_delta_to_estimate":"no gated estimator: the acceptance gate has not approved one on this corpus, so no market estimate may be served","running_cost_signals":"features['ownership_risk'] absent — ingest does not populate it","reliability_signals":"features['liquidity'] absent — ingest does not populate it","recency":"first_seen_ordinal is 0 — single snapshot, no observation history"},"imputed_reason":{"risk_score":"the listing stated no condition; this is CONDITION_RISK['unknown'], a value this project chose and the source never published"}}}/*W3-DATA-END*/;
+
+const WIRED = !!(R.synthetic && R.real);
+
+const TERM_FA = {value:'ارزش', risk:'ریسک', running_cost:'هزینه‌ی نگهداری',
+  liquidity:'نقدشوندگی', mileage:'کارکرد', recency:'تازگی'};
+const USE_FA = {family_first_car:'ماشین اول خانواده', ride_hailing:'مسافرکشی',
+  unspecified:'نامشخص'};
+const RISK_FA = {risk_averse:'ریسک‌گریز', balanced:'متعادل', risk_tolerant:'ریسک‌پذیر'};
+const COND_FA = {intact:'بدون رنگ', minor_paint:'رنگ جزئی', multi_paint:'چند لکه رنگ',
+  replaced_part:'قطعه‌ی تعویضی', accident:'تصادفی', unknown:'اعلام‌نشده'};
+const DB_FA = {accident:'تصادفی نباشد', repaint:'رنگ‌شدگی نباشد'};
+
+const corner = k => k === 'syn'
+  ? '<span class="corner syn">SYNTHETIC</span>'
+  : '<span class="corner real">REAL DATA</span>';
+const num = n => (n == null ? '—' : n.toLocaleString('fa-IR'));
+// a model year is a label, not a quantity — ۱۳۹۳, never ۱٬۳۹۳
+const yr = y => (y == null ? '—' : y.toLocaleString('fa-IR', {useGrouping: false}));
+const toman = t => t == null ? '—'
+  : (t >= 1e9 ? (t/1e9).toLocaleString('fa-IR',{maximumFractionDigits:2}) + ' میلیارد'
+              : Math.round(t/1e6).toLocaleString('fa-IR') + ' میلیون');
+
+/* Until demo/wire_ranking.py has run there is no data to render. Say so in
+   the panels rather than throwing: an unwired page should look unwired. */
+if (!WIRED) {
+  const todo = `<p class="note">داده‌ی این بخش هنوز داخل صفحه اینلاین نشده. اجرا کن:
+    <span class="unp">python3 demo/export_ranking.py</span>
+    <span class="unp">python3 demo/wire_ranking.py</span></p>`;
+  ['#intent', '#short', '#swapp', '#relax', '#realdec']
+    .forEach(s => { $(s).innerHTML = todo; });
+}
+
+function facts(it){
+  const f = [];
+  if (it.budget_max) f.push(`<span class="fact">سقف بودجه <b>${toman(it.budget_max)}</b></span>`);
+  if (it.use_case && it.use_case !== 'unspecified')
+    f.push(`<span class="fact">کاربری <b>${USE_FA[it.use_case] || it.use_case}</b></span>`);
+  f.push(`<span class="fact">پروفایل ریسک <b>${RISK_FA[it.risk_profile] || it.risk_profile}</b></span>`);
+  if (it.year_min) f.push(`<span class="fact">مدل از <b>${yr(it.year_min)}</b></span>`);
+  if (it.max_km) f.push(`<span class="fact">کارکرد تا <b>${num(it.max_km)}</b> کیلومتر</span>`);
+  it.models.forEach(m => f.push(`<span class="fact">مدل <b>${m}</b></span>`));
+  it.deal_breakers.forEach(d =>
+    f.push(`<span class="fact db">شرط قطعی · ${DB_FA[d] || d}</span>`));
+  it.assumptions.forEach(a => f.push(`<span class="fact as">فرض: ${a}</span>`));
+  return `<div class="facts">${f.join('')}</div>`;
+}
+
+function weights(w, other){
+  return Object.keys(w).map(k => {
+    const moved = other && Math.abs(w[k] - other[k]) > 1e-9;
+    return `<div class="wt${moved ? ' moved' : ''}"><div class="k">${TERM_FA[k] || k}</div>
+      <div class="v">${w[k].toFixed(2)}</div>
+      ${moved ? `<div class="from">از ${other[k].toFixed(2)}</div>` : ''}
+      <div class="bar"><i style="width:${(w[k] * 100).toFixed(0)}%"></i></div></div>`;
+  }).join('');
+}
+
+function termRows(terms, max){
+  return Object.entries(terms).map(([k, v]) => {
+    const w = max ? Math.abs(v) / max * 50 : 0;
+    return `<div class="term"><span>${TERM_FA[k] || k}</span>
+      <span class="tb"><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${w.toFixed(1)}%"></i></span>
+      <span class="tv">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(3)}</span></div>`;
+  }).join('');
+}
+
+function cardHTML(it, max){
+  return `<div class="card${it.rank === 1 ? ' top' : ''}">
+    <div class="role">${it.role}</div>
+    <div class="who">${it.model} · ${yr(it.year)}</div>
+    <div class="spec">${num(Math.round(it.km))} کیلومتر · ${it.id}</div>
+    <dl>
+      <dt>قیمت پیشنهادی</dt><dd>${toman(it.asking)}</dd>
+      <dt>برآورد محافظه‌کارانه</dt><dd>${toman(it.estimate)}</dd>
+      <dt>صرفه پس از ریسک</dt>
+        <dd class="${it.opportunity >= 0 ? 'pos' : 'neg'}">${toman(it.opportunity)}</dd>
+      <dt>خسارت مورد انتظار</dt><dd class="neg">${toman(it.damage)}</dd>
+      <dt>امتیاز</dt><dd>${it.score.toFixed(4)}</dd>
+    </dl>
+    <div class="terms">${termRows(it.terms, max)}</div>
+  </div>`;
+}
+
+const QKEYS = [['shortlist', 'ماشین اول خانواده'], ['second', 'ماشین برای اسنپ']];
+
+function renderQuery(i){
+  const p = R.synthetic[QKEYS[i][0]];
+  document.querySelectorAll('#qtabs .case-btn')
+    .forEach((b, j) => b.setAttribute('aria-selected', j === i));
+
+  $('#intent').innerHTML = corner('syn')
+    + `<p class="eyebrow">Intent · rule parser</p>`
+    + `<p class="q">${p.query}</p>` + facts(p.intent)
+    + `<div class="wts">${weights(p.intent.weights)}</div>`
+    + (p.intent.unparsed.length
+        ? `<p class="note">بخش‌هایی که پارسر نتوانست بفهمد و صریحاً ثبتشان کرده —
+           ${p.intent.unparsed.map(u => u.trim()).filter(Boolean)
+              .map(u => `<span class="unp">${u}</span>`).join('')}
+           ثبت‌شدنشان عمدی است: پارسری که ندانسته‌اش را بی‌صدا دور بیندازد،
+           بدتر از پارسری است که خالی برگردد.</p>`
+        : '');
+
+  const max = Math.max(...p.items.flatMap(x => Object.values(x.terms).map(Math.abs)), 1e-9);
+  $('#short').innerHTML = corner('syn')
+    + `<p class="eyebrow">Shortlist · ${num(p.items.length)} از ${num(p.candidates)} کاندیدا</p>`
+    + `<div class="cards">${p.items.map(x => cardHTML(x, max)).join('')}</div>`
+    + `<p class="note">از <b>${num(p.considered)}</b> آگهی، <b>${num(p.candidates)}</b> تا از
+       فیلترهای سخت رد شدند. سه گزینه با نقش‌های متفاوت انتخاب می‌شوند تا شورت‌لیست
+       سه نسخه از یک ماشین نباشد. نوار هر ترم سهم همان ترم در امتیاز نهایی است —
+       منفی یعنی آن ترم علیه این گزینه رأی داده.</p>`;
+}
+
+if (WIRED) {
+  $('#qtabs').innerHTML = QKEYS.map(([, t], i) =>
+    `<button class="case-btn" role="tab" aria-selected="${i === 0}">
+       <span class="tag">Q${i + 1}</span>${t}</button>`).join('');
+  document.querySelectorAll('#qtabs .case-btn')
+    .forEach((b, i) => b.addEventListener('click', () => renderQuery(i)));
+  renderQuery(0);
+}
+
+/* the weight shift — same query, same corpus, one weight moved */
+if (WIRED) (function(){
+  const a = R.synthetic.shortlist, b = R.synthetic.reweighted;
+  const baseIds = a.items.map(x => x.id);
+  const li = (items, mark) => items.map(x =>
+    `<li class="${mark && baseIds[x.rank - 1] !== x.id ? 'chg' : ''}">${x.rank}. ${x.model} ·
+      ${x.id}<span style="opacity:.55"> ${x.score.toFixed(3)}</span></li>`).join('');
+  $('#swapp').innerHTML = corner('syn')
+    + `<p class="eyebrow">Same query · same corpus · weights reprofiled</p>`
+    + `<div class="wts">${weights(b.intent.weights, a.intent.weights)}</div>`
+    + `<div class="swap">
+         <div><h4>reliability first · risk 0.65</h4><ol>${li(b.items, true)}</ol></div>
+         <div class="mid">←</div>
+         <div><h4>default · risk 0.40</h4><ol>${li(a.items, false)}</ol></div>
+       </div>`
+    + `<p class="note">کوئری و کورپوس دست‌نخورده‌اند؛ آنچه عوض شد پروفایل وزن‌هاست.
+       ریسک از ۰٫۴۰ به ۰٫۶۵ رفت و چون وزن‌ها نرمال می‌شوند، پنج وزن دیگر هم به تناسب
+       پایین آمدند — هر شش سلول بالا علامت خورده‌اند، چون هر شش واقعاً تغییر کرده‌اند.
+       نتیجه: رتبه‌ی دوم از پراید به ۲۰۶ رفت. یعنی «بهترین» یک واقعیت نیست، تابعی است
+       از چیزی که خریدار برایش ارزش قائل است — و کاربر می‌تواند آن تابع را ببیند و
+       عوضش کند.</p>`;
+})();
+
+/* the real corpus — ledger only, never a shortlist (D43) */
+if (WIRED) (function(){
+  const r = R.real, n = r.candidates || 1;
+  const rows = r.inputs.map(inp => {
+    const has = inp.present > 0;
+    const imp = inp.name === 'risk_score' && r.imputed_rows > 0;
+    const st = !has ? ['abs', 'ABSENT'] : imp ? ['imp', 'OBSERVED + IMPUTED'] : ['obs', 'OBSERVED'];
+    return `<tr>
+      <td>${inp.what}<br><span class="mono" style="font-size:11px;color:var(--ink-3)">${inp.name}</span></td>
+      <td class="cnt">${num(inp.present)} / ${num(inp.of)}</td>
+      <td><span class="st ${st[0]}">${st[1]}</span></td>
+      <td class="rsn">${r.missing[inp.name] || (imp
+        ? `${r.imputed_rows} of ${inp.of} rows imputed — ${r.imputed_reason.risk_score}` : '')}</td>
+    </tr>`;
+  }).join('');
+
+  const cond = Object.entries(r.condition)
+    .sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+    `<div><div class="k${k === 'unknown' ? ' unk' : ''}">${COND_FA[k] || k}</div>
+       <div class="v${k === 'unknown' ? ' unk' : ''}">${num(v)}</div>
+       <div class="r">risk ${r.condition_risk[k]}</div></div>`).join('');
+
+  $('#realdec').innerHTML = corner('real')
+    + `<div class="refuse"><b>no shortlist is shown here</b>
+        روی هیچ کورپوس واقعی‌ای برآوردگری از دروازه‌ی پذیرش عبور نکرده (D43)، پس
+        <span class="mono">Ranker.score</span> استثنا می‌اندازد و شورت‌لیستی وجود ندارد که
+        نشان داده شود. چیزی که <em>واقعی</em> است، دفترچه است: اینکه هر کاندیدا واقعاً
+        چه ورودی‌هایی داشت.</div>`
+    + `<p class="q">${r.query}</p>`
+    + `<div class="meters">
+         <div class="meter"><div class="k">کامل‌بودن دفترچه</div>
+           <div class="v">${(r.completeness * 100).toFixed(0)}٪</div>
+           <div class="t"><i style="width:${r.completeness * 100}%"></i></div>
+           <div class="c">${num(r.candidates)} کاندیدا از ${num(r.corpus.eligible)} سطر واجد شرایط</div></div>
+         <div class="meter"><div class="k">فقط مشاهده‌شده</div>
+           <div class="v">${(r.observed_completeness * 100).toFixed(1)}٪</div>
+           <div class="t"><i class="imp" style="width:${r.observed_completeness * 100}%"></i></div>
+           <div class="c">${num(r.imputed_rows)} سطر ریسکِ جای‌گذاری‌شده دارند</div></div>
+         <div class="meter"><div class="k">حذف‌شده با شرط قطعی</div>
+           <div class="v">${num(r.excluded_by_deal_breaker)}</div>
+           <div class="t"><i style="width:${r.excluded_by_deal_breaker / n * 100}%"></i></div>
+           <div class="c">«تصادفی نباشه» — قبل از بازیابی بلوک وضعیت، صفر بود</div></div>
+       </div>`
+    + `<table class="lg"><thead><tr><th>ورودی تصمیم</th><th>موجود</th>
+         <th>حالت</th><th>چرا</th></tr></thead><tbody>${rows}</tbody></table>`
+    + `<p class="note">تفاوت <b>کامل‌بودن</b> و <b>فقط مشاهده‌شده</b> عمدی است: ماژول از
+       ساختنِ <span class="mono">ownership_risk</span> امتناع می‌کند، ولی برای آگهی‌هایی که
+       وضعیت بدنه را اعلام نکرده‌اند <span class="mono">risk</span> را بی‌صدا جای‌گذاری
+       می‌کرد. حالا سه حالت جدا هست و ستون سوم می‌گوید کدام است.</p>`
+    + `<p class="eyebrow" style="margin:20px 0 8px">توزیع وضعیت بدنه · ${r.corpus.source}</p>`
+    + `<div class="cond">${cond}</div>`
+    + `<p class="note">جدول <span class="mono">CONDITION_RISK</span> منتشرشده است، نه برازش‌شده.
+       مقدار <span class="mono">unknown = ${r.condition_risk.unknown}</span> عددی است که این
+       پروژه انتخاب کرده و منبع هرگز منتشرش نکرده — به همین دلیل هر سطری که از آن تغذیه
+       شده، در ستون حالت علامت خورده است.</p>`;
+})();
+
+/* the relaxation panel is on hold — see the note; it is not a product claim */
+$('#relax').innerHTML = corner('syn')
+  + `<p class="eyebrow">Held — not for recording</p>`
+  + `<div class="refuse"><b>internal · do not film</b>
+       این پنل معلق است. کوئری‌اش <span class="mono">«… کارکرد زیر ۲۰ هزار، تا ۵۰۰ میلیون»</span>
+       است و صفر کاندیدا برمی‌گرداند — ولی نه به دلیلی که نشان می‌دهد.
+       <span class="mono">budget_max</span> به‌جای ۵۰۰٬۰۰۰٬۰۰۰ برابر ۲۰٬۰۰۰٬۰۰۰ پارس می‌شود،
+       چون <span class="mono">ranking.py:208</span> اولین ماشه‌ی «زیر/تا/حداکثر» در کل رشته را
+       بند بودجه فرض می‌کند و اینجا آن ماشه داخل بند کارکرد است.
+       نمایش این نردبان به‌عنوان امتناعِ طراحی‌شده، همان الگوی D36 است.
+       تا اصلاح پارسر و اجرای دوباره‌ی خروجی‌گیر، اینجا می‌ماند.</div>`;
+
+</script>

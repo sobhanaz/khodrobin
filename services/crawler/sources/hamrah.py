@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from politeness import USER_AGENT, HostLimiter
+from politeness import HostLimiter, polite_client
 
 HOST = "www.hamrah-mechanic.com"
 LIST_URL = "https://www.hamrah-mechanic.com/cars-for-sale/"
@@ -26,7 +26,7 @@ def fetch(limiter: HostLimiter, pages: int = 2) -> list[dict[str, Any]]:
     if limiter.is_open(HOST):
         return []
     out: list[dict[str, Any]] = []
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as c:
+    with polite_client() as c:
         for page in range(1, pages + 1):
             limiter.wait(HOST)
             url = LIST_URL if page == 1 else f"{LIST_URL}?page={page}"
