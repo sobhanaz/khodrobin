@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	appmail "github.com/sobhanaz/khodrobin/auth/internal/mail"
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
-	"github.com/sobhanaz/khodrobin/auth/internal/store/storetest"
-	"github.com/sobhanaz/khodrobin/auth/internal/tokens"
+	appmail "github.com/sobhanaz/nurbala/auth/internal/mail"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
+	"github.com/sobhanaz/nurbala/auth/internal/store/storetest"
+	"github.com/sobhanaz/nurbala/auth/internal/tokens"
 )
 
 func TestEmailValidation(t *testing.T) {
@@ -96,7 +96,7 @@ func TestRateLimiterAllowsThenBlocks(t *testing.T) {
 }
 
 func TestUnauthenticatedRequestsAreRejected(t *testing.T) {
-	api := &API{limiter: newLimiter(), issuer: tokens.NewIssuer(strings.Repeat("k", 32), "khodrobin")}
+	api := &API{limiter: newLimiter(), issuer: tokens.NewIssuer(strings.Repeat("k", 32), "nurbala")}
 	called := false
 	handler := api.authed(func(http.ResponseWriter, *http.Request, *tokens.Claims) { called = true })
 
@@ -119,7 +119,7 @@ func TestUnauthenticatedRequestsAreRejected(t *testing.T) {
 func TestAdminRouteHidesItselfFromNonAdmins(t *testing.T) {
 	// 404 rather than 403: a 403 confirms the route exists and that this account
 	// is merely not privileged enough.
-	iss := tokens.NewIssuer(strings.Repeat("k", 32), "khodrobin")
+	iss := tokens.NewIssuer(strings.Repeat("k", 32), "nurbala")
 	api := &API{limiter: newLimiter(), issuer: iss}
 	raw, err := iss.Access(1, "a@b.co", true, false, time.Now())
 	if err != nil {
@@ -148,7 +148,7 @@ func TestMain(m *testing.M) { os.Exit(storetest.Run(m)) }
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
 func testIssuer() *tokens.Issuer {
-	return tokens.NewIssuer(strings.Repeat("k", 32), "khodrobin")
+	return tokens.NewIssuer(strings.Repeat("k", 32), "nurbala")
 }
 
 func testAPI(t *testing.T) (*http.ServeMux, *store.Store) {
@@ -156,8 +156,8 @@ func testAPI(t *testing.T) (*http.ServeMux, *store.Store) {
 	st := storetest.New(t)
 	// A zero Mailer reports itself unconfigured and fails fast, so a test run
 	// cannot pick up SMTP credentials from the developer's environment and mail
-	// a real address at khodrobin.test.
-	api := New(st, testIssuer(), &appmail.Mailer{}, "https://khodrobin.test", quiet())
+	// a real address at nurbala.test.
+	api := New(st, testIssuer(), &appmail.Mailer{}, "https://nurbala.test", quiet())
 	mux := http.NewServeMux()
 	api.Routes(mux)
 	return mux, st
@@ -165,7 +165,7 @@ func testAPI(t *testing.T) (*http.ServeMux, *store.Store) {
 
 func bearer(t *testing.T, admin bool) string {
 	t.Helper()
-	raw, err := testIssuer().Access(1, "admin@khodrobin.test", true, admin, time.Now())
+	raw, err := testIssuer().Access(1, "admin@nurbala.test", true, admin, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,12 +234,12 @@ func TestSubscribeAnswersTheSameWayForEveryAddress(t *testing.T) {
 	// account-enumeration oracle the 202 on register exists to remove, on a form
 	// that needs no password at all.
 	mux, st := testAPI(t)
-	seed(t, st, "member@khodrobin.test", "already-in", true, false)
-	seed(t, st, "left@khodrobin.test", "gone", true, true)
+	seed(t, st, "member@nurbala.test", "already-in", true, false)
+	seed(t, st, "left@nurbala.test", "gone", true, true)
 
 	var bodies []string
-	for _, email := range []string{"new@khodrobin.test", "new@khodrobin.test",
-		"member@khodrobin.test", "left@khodrobin.test"} {
+	for _, email := range []string{"new@nurbala.test", "new@nurbala.test",
+		"member@nurbala.test", "left@nurbala.test"} {
 		rec := call(t, mux, http.MethodPost, "/api/auth/subscribe",
 			`{"email":"`+email+`","source":"landing"}`, "")
 		if rec.Code != http.StatusAccepted {
@@ -264,7 +264,7 @@ func TestSubscribingIsNotConsentingUntilTheLinkIsClicked(t *testing.T) {
 	// Straight through the form: the token only exists in the mail, so this
 	// address can never reach the export by itself.
 	if rec := call(t, mux, http.MethodPost, "/api/auth/subscribe",
-		`{"email":"typed@khodrobin.test"}`, ""); rec.Code != http.StatusAccepted {
+		`{"email":"typed@nurbala.test"}`, ""); rec.Code != http.StatusAccepted {
 		t.Fatalf("subscribe status = %d", rec.Code)
 	}
 	if got := exportedEmails(t, mux); len(got) != 0 {
@@ -281,12 +281,12 @@ func TestSubscribingIsNotConsentingUntilTheLinkIsClicked(t *testing.T) {
 		}
 	}
 
-	seed(t, st, "clicked@khodrobin.test", "the-secret", false, false)
+	seed(t, st, "clicked@nurbala.test", "the-secret", false, false)
 	if rec := call(t, mux, http.MethodGet,
 		"/api/auth/subscribe/confirm?token=the-secret", "", ""); rec.Code != http.StatusOK {
 		t.Fatalf("confirm status = %d, want 200", rec.Code)
 	}
-	if got := exportedEmails(t, mux); len(got) != 1 || got[0] != "clicked@khodrobin.test" {
+	if got := exportedEmails(t, mux); len(got) != 1 || got[0] != "clicked@nurbala.test" {
 		t.Errorf("export = %v, want only the address that clicked", got)
 	}
 }
@@ -295,7 +295,7 @@ func TestUnsubscribeNeedsNoLoginAndSurvivesADoubleClick(t *testing.T) {
 	// Clicked from a mail client: no cookie, no bearer token, and often clicked
 	// twice — once by the client's link scanner, once by the person.
 	mux, st := testAPI(t)
-	seed(t, st, "bye@khodrobin.test", "opt-out", true, false)
+	seed(t, st, "bye@nurbala.test", "opt-out", true, false)
 
 	for i := 1; i <= 3; i++ {
 		rec := call(t, mux, http.MethodGet, "/api/auth/unsubscribe?token=opt-out", "", "")
@@ -315,7 +315,7 @@ func TestUnsubscribeNeedsNoLoginAndSurvivesADoubleClick(t *testing.T) {
 
 func TestComingBackMeansConfirmingAgain(t *testing.T) {
 	mux, st := testAPI(t)
-	const email = "returning@khodrobin.test"
+	const email = "returning@nurbala.test"
 	seed(t, st, email, "first-time", true, true)
 
 	if rec := call(t, mux, http.MethodPost, "/api/auth/subscribe",
@@ -381,28 +381,28 @@ func TestTheExportCarriesOnlyMailableRows(t *testing.T) {
 	// The point of the file: it is the list that is legal and deliverable to
 	// mail. Anything wider is a spam run wearing a .csv extension.
 	mux, st := testAPI(t)
-	seed(t, st, "yes@khodrobin.test", "a", true, false)
-	seed(t, st, "unconfirmed@khodrobin.test", "b", false, false)
-	seed(t, st, "unsubscribed@khodrobin.test", "c", true, true)
+	seed(t, st, "yes@nurbala.test", "a", true, false)
+	seed(t, st, "unconfirmed@nurbala.test", "b", false, false)
+	seed(t, st, "unsubscribed@nurbala.test", "c", true, true)
 
 	rec := call(t, mux, http.MethodGet, "/api/auth/admin/subscribers.csv", "", bearer(t, true))
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/csv") {
 		t.Errorf("content-type = %q, want text/csv", ct)
 	}
 	body := rec.Body.String()
-	for _, unwanted := range []string{"unconfirmed@khodrobin.test", "unsubscribed@khodrobin.test"} {
+	for _, unwanted := range []string{"unconfirmed@nurbala.test", "unsubscribed@nurbala.test"} {
 		if strings.Contains(body, unwanted) {
 			t.Errorf("%s reached the export", unwanted)
 		}
 	}
-	if got := exportedEmails(t, mux); len(got) != 1 || got[0] != "yes@khodrobin.test" {
+	if got := exportedEmails(t, mux); len(got) != 1 || got[0] != "yes@nurbala.test" {
 		t.Errorf("export = %v, want only the confirmed, still-subscribed address", got)
 	}
 
 	// The admin table is the wider view on purpose — the operator needs to see
 	// the funnel the export leaves out.
 	list := call(t, mux, http.MethodGet, "/api/auth/admin/subscribers", "", bearer(t, true))
-	if !strings.Contains(list.Body.String(), "unsubscribed@khodrobin.test") {
+	if !strings.Contains(list.Body.String(), "unsubscribed@nurbala.test") {
 		t.Error("the admin list hid a subscriber that the export is right to skip")
 	}
 }
@@ -446,7 +446,7 @@ func TestASourceLabelCannotAddALineToTheExport(t *testing.T) {
 	// reaches the row cannot carry a line break into the CSV.
 	mux, _ := testAPI(t)
 	if rec := call(t, mux, http.MethodPost, "/api/auth/subscribe",
-		`{"email":"one@khodrobin.test","source":"footer\nphantom@khodrobin.test"}`,
+		`{"email":"one@nurbala.test","source":"footer\nphantom@nurbala.test"}`,
 		""); rec.Code != http.StatusAccepted {
 		t.Fatalf("subscribe status = %d", rec.Code)
 	}
@@ -480,7 +480,7 @@ func TestRegisteringWithTheBoxTickedDoesNotJoinTheListUntilVerified(t *testing.T
 	// address into a signup form; the verification click is the only evidence
 	// of who owns the mailbox, which is the whole reason verification exists.
 	mux, _ := testAPI(t)
-	const in, out = "ticked@khodrobin.test", "untouched@khodrobin.test"
+	const in, out = "ticked@nurbala.test", "untouched@nurbala.test"
 	for _, body := range []string{
 		`{"email":"` + in + `","password":"A-long-enough-1!","marketing_consent":true}`,
 		`{"email":"` + out + `","password":"A-long-enough-1!"}`,
@@ -500,7 +500,7 @@ func TestRegisteringWithTheBoxTickedDoesNotJoinTheListUntilVerified(t *testing.T
 
 func TestVerifyingAnOptedInAccountJoinsTheListWithAWayOut(t *testing.T) {
 	mux, st := testAPI(t)
-	const email = "ticked@khodrobin.test"
+	const email = "ticked@nurbala.test"
 	if rec := call(t, mux, http.MethodPost, "/api/auth/register",
 		`{"email":"`+email+`","password":"A-long-enough-1!","marketing_consent":true}`, ""); rec.Code != http.StatusAccepted {
 		t.Fatalf("register gave %d", rec.Code)
@@ -522,16 +522,16 @@ func TestTheSummaryCountAndTheExportAreOneList(t *testing.T) {
 	// writing a row, that sum double-counts — the two figures here have to be
 	// the one number, and marketing_optin has to be inside it.
 	mux, st := testAPI(t)
-	seed(t, st, "confirmed@khodrobin.test", "a", true, false)
-	seed(t, st, "pending@khodrobin.test", "b", false, false)
-	seed(t, st, "left@khodrobin.test", "c", true, true)
+	seed(t, st, "confirmed@nurbala.test", "a", true, false)
+	seed(t, st, "pending@nurbala.test", "b", false, false)
+	seed(t, st, "left@nurbala.test", "c", true, true)
 	if rec := call(t, mux, http.MethodPost, "/api/auth/register",
-		`{"email":"ticked@khodrobin.test","password":"A-long-enough-1!","marketing_consent":true}`,
+		`{"email":"ticked@nurbala.test","password":"A-long-enough-1!","marketing_consent":true}`,
 		""); rec.Code != http.StatusAccepted {
 		t.Fatalf("register status = %d", rec.Code)
 	}
 	// The row appears at verification, not at registration.
-	verifyNewestAccount(t, mux, st, "ticked@khodrobin.test")
+	verifyNewestAccount(t, mux, st, "ticked@nurbala.test")
 
 	rec := call(t, mux, http.MethodGet, "/api/auth/admin/summary", "", bearer(t, true))
 	var summary struct {
@@ -621,7 +621,7 @@ func verifyNewestAccount(t *testing.T, mux *http.ServeMux, st *store.Store, emai
 // confirms it on their behalf.
 func TestRegistrationCannotConfirmSomeoneElsesPendingOptIn(t *testing.T) {
 	mux, st := testAPI(t)
-	const victim = "victim@khodrobin.test"
+	const victim = "victim@nurbala.test"
 
 	// The victim types their address into the newsletter box and never clicks.
 	if _, err := st.SubscribePending(context.Background(), victim,

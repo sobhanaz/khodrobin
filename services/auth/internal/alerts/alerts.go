@@ -22,8 +22,8 @@ import (
 	"net/url"
 	"time"
 
-	appmail "github.com/sobhanaz/khodrobin/auth/internal/mail"
-	"github.com/sobhanaz/khodrobin/auth/internal/store"
+	appmail "github.com/sobhanaz/nurbala/auth/internal/mail"
+	"github.com/sobhanaz/nurbala/auth/internal/store"
 )
 
 // Runner re-runs watched searches against the search API on a schedule.

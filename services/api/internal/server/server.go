@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
-	"github.com/sobhanaz/khodrobin/api/internal/lookup"
-	"github.com/sobhanaz/khodrobin/api/internal/search"
+	"github.com/sobhanaz/nurbala/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/lookup"
+	"github.com/sobhanaz/nurbala/api/internal/search"
 )
 
 //go:embed ui/*

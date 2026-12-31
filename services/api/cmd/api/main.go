@@ -1,4 +1,4 @@
-// Command api serves the KhodroBin core API: search, ranking, caching and metrics.
+// Command api serves the Nurbala core API: search, ranking, caching and metrics.
 package main
 
 import (
@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sobhanaz/khodrobin/api/internal/health"
-	"github.com/sobhanaz/khodrobin/api/internal/index"
-	"github.com/sobhanaz/khodrobin/api/internal/server"
+	"github.com/sobhanaz/nurbala/api/internal/health"
+	"github.com/sobhanaz/nurbala/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/server"
 )
 
 func main() {
@@ -26,7 +26,7 @@ func main() {
 
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	addr := os.Getenv("KHODROBIN_ADDR")
+	addr := os.Getenv("NURBALA_ADDR")
 	if addr == "" {
 		addr = ":8080"
 	}
@@ -35,14 +35,14 @@ func main() {
 		os.Exit(healthcheck(addr))
 	}
 
-	indexPath := os.Getenv("KHODROBIN_INDEX")
+	indexPath := os.Getenv("NURBALA_INDEX")
 	if indexPath == "" {
 		indexPath = "/data/index.json"
 	}
 	// The live index lives on a volume the crawler writes to. On a cold start
 	// that volume is empty, so fall back to the snapshot baked into the image:
 	// the site is never blank, it is just as fresh as the last release.
-	fallback := os.Getenv("KHODROBIN_INDEX_FALLBACK")
+	fallback := os.Getenv("NURBALA_INDEX_FALLBACK")
 	if fallback == "" {
 		fallback = "/seed/index.json"
 	}
@@ -70,7 +70,7 @@ func main() {
 	stopWatch := make(chan struct{})
 	go store.Watch(30*time.Second, stopWatch)
 
-	explanationsPath := os.Getenv("KHODROBIN_EXPLANATIONS")
+	explanationsPath := os.Getenv("NURBALA_EXPLANATIONS")
 	if explanationsPath == "" {
 		explanationsPath = "/data/explanations.json"
 	}
@@ -81,7 +81,7 @@ func main() {
 	// History sits beside the index on the same crawler volume. Missing is
 	// normal on first deploy: the endpoint answers empty lists until the
 	// crawler writes its first cycle.
-	historyPath := os.Getenv("KHODROBIN_HISTORY")
+	historyPath := os.Getenv("NURBALA_HISTORY")
 	if historyPath == "" {
 		historyPath = "/data/history.json"
 	}
@@ -91,7 +91,7 @@ func main() {
 	// Same volume, same rule: the detail warmer runs on its own budget and may
 	// finish a cycle having written nothing, so absent and empty are both
 	// normal states for this file.
-	detailsPath := os.Getenv("KHODROBIN_DETAILS")
+	detailsPath := os.Getenv("NURBALA_DETAILS")
 	if detailsPath == "" {
 		detailsPath = "/data/details.json"
 	}

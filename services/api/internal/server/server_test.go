@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 const knownKey = "peugeot/206/panorama/mt/1405/0"

@@ -22,7 +22,7 @@ const shellTmpl = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="supported-color-schemes" content="dark">
-<title>خودروبین</title>
+<title>نوربالا</title>
 </head>
 <body style="margin:0;padding:0;background-color:#07080b;color:#f4f6fa;
   font-family:'Vazirmatn','IRANSans',Tahoma,system-ui,sans-serif;
@@ -39,7 +39,7 @@ const shellTmpl = `<!doctype html>
                background:#ff2e4d;color:#ffffff;font-size:16px;font-weight:800;
                text-align:center;line-height:28px;vertical-align:middle">خ</span>
           <span style="display:inline-block;font-size:19px;font-weight:900;color:#f4f6fa;
-               vertical-align:middle;margin-right:9px">خودروبین</span>
+               vertical-align:middle;margin-right:9px">نوربالا</span>
           <div style="font-size:12px;color:#6b7488;margin-top:6px">ترب برای خودروی دست‌دوم</div>
           <div style="height:3px;width:44px;background:#ff2e4d;border-radius:2px;margin-top:14px"></div>
         </div>
@@ -49,7 +49,7 @@ const shellTmpl = `<!doctype html>
           اگر این درخواست از طرف شما نبوده، این ایمیل را نادیده بگیرید؛ هیچ تغییری اعمال نمی‌شود.
         </div>
         <div style="font-size:11px;color:#6b7488;margin-top:8px">
-          خودروبین &middot; همه‌ی آگهی‌های یک ماشین، در یک ردیف
+          نوربالا &middot; همه‌ی آگهی‌های یک ماشین، در یک ردیف
         </div>
       </div>
     </div>
@@ -106,7 +106,7 @@ func Verify(link, code string) (string, string) {
 			codePanel(code, link),
 		}, ""),
 	)
-	return "تأیید ایمیل — خودروبین", body
+	return "تأیید ایمیل — نوربالا", body
 }
 
 // codePanel is the alternative to the button: a six-digit code and where to
@@ -146,7 +146,7 @@ func codePanel(code, link string) string {
 // this replaced.
 func Welcome(link, unsubscribe string) (string, string) {
 	lines := []string{
-		heading("به خودروبین خوش آمدی"),
+		heading("به نوربالا خوش آمدی"),
 		para("ایمیلت تأیید شد و حسابت فعال است. از این به بعد می‌توانی جست‌وجوهایت را ذخیره کنی " +
 			"و برای تغییر قیمت میانه‌شان هشدار بگیری."),
 		button(link, "شروع جست‌وجو"),
@@ -163,7 +163,7 @@ func Welcome(link, unsubscribe string) (string, string) {
 		"حسابت فعال شد. حالا می‌توانی جست‌وجو ذخیره کنی و برای تغییر قیمت‌شان هشدار بگیری.",
 		strings.Join(lines, ""),
 	)
-	return "به خودروبین خوش آمدی", body
+	return "به نوربالا خوش آمدی", body
 }
 
 // PasswordChanged is the security notice after a reset.
@@ -175,10 +175,10 @@ func Welcome(link, unsubscribe string) (string, string) {
 // work — reset again, and contact us.
 func PasswordChanged(loginLink, forgotLink string) (string, string) {
 	body := shell(
-		"رمز عبور حساب خودروبین‌ات عوض شد — اگر خودت نبوده‌ای، همین حالا اقدام کن.",
+		"رمز عبور حساب نوربالا‌ات عوض شد — اگر خودت نبوده‌ای، همین حالا اقدام کن.",
 		strings.Join([]string{
 			heading("رمز عبورت عوض شد"),
-			para("رمز عبور حساب خودروبین‌ات به‌تازگی تغییر کرده. اگر خودت این کار را کردی، کاری لازم نیست."),
+			para("رمز عبور حساب نوربالا‌ات به‌تازگی تغییر کرده. اگر خودت این کار را کردی، کاری لازم نیست."),
 			button(loginLink, "ورود به حساب"),
 			fmt.Sprintf(`<div style="border:1px solid rgba(255,255,255,.08);border-radius:10px;
   background:#161a24;padding:12px 14px;margin-top:20px;font-size:12px;color:#a4adbe;line-height:2">
@@ -186,7 +186,7 @@ func PasswordChanged(loginLink, forgotLink string) (string, string) {
 </div>`, template.HTMLEscapeString(forgotLink)),
 		}, ""),
 	)
-	return "رمز عبور تغییر کرد — خودروبین", body
+	return "رمز عبور تغییر کرد — نوربالا", body
 }
 
 // SavedSearchCreated confirms that a price alert is armed.
@@ -207,7 +207,7 @@ func SavedSearchCreated(query string, pct float64, link string) (string, string)
 				`لغو هشدار یک کلیک است، از صفحه‌ی حساب.</div>`,
 		}, ""),
 	)
-	return "هشدار قیمت فعال شد — خودروبین", body
+	return "هشدار قیمت فعال شد — نوربالا", body
 }
 
 // pctFmt renders the alert threshold the same way the price panel renders
@@ -227,7 +227,7 @@ func Reset(link string) (string, string) {
 			button(link, "انتخاب رمز تازه"),
 		}, ""),
 	)
-	return "تغییر رمز عبور — خودروبین", body
+	return "تغییر رمز عبور — نوربالا", body
 }
 
 // ConfirmSubscription is the double opt-in mail for the newsletter.
@@ -255,7 +255,7 @@ func ConfirmSubscription(confirmLink, unsubscribeLink string) (string, string) {
 				template.HTMLEscapeString(unsubscribeLink)),
 		}, ""),
 	)
-	return "تأیید عضویت در خبرنامه — خودروبین", body
+	return "تأیید عضویت در خبرنامه — نوربالا", body
 }
 
 // PriceAlert is the message a saved search produces when a median moves.
@@ -296,7 +296,7 @@ func PriceAlert(carName, query string, oldMedian, newMedian int64, link string) 
 </div>`,
 		}, ""),
 	)
-	return fmt.Sprintf("%s: %s قیمت | خودروبین", carName, dir), body
+	return fmt.Sprintf("%s: %s قیمت | نوربالا", carName, dir), body
 }
 
 // comma groups thousands. Prices are long, and an unbroken run of ten digits is

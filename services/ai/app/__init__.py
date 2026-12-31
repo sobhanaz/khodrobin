@@ -1,1 +1,1 @@
-"""KhodroBin AI service: intent parsing and result explanation."""
+"""Nurbala AI service: intent parsing and result explanation."""

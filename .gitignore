@@ -37,3 +37,18 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# The engine: snapshots, the inbox and the seller store are operational, never published.
+/data/snapshots/
+/data/observations/
+/data/inbox/
+/data/store/
+/data/transcripts/
+/data/catalog.sqlite3*
+/data/seed/corpus.json
+*.egg-info/
+
+# The site
+webapp/web/.next/
+webapp/web/out/
+webapp/web/next-env.d.ts

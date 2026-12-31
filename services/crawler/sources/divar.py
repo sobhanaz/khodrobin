@@ -17,7 +17,7 @@ from typing import Any
 
 import httpx
 
-from politeness import USER_AGENT, HostLimiter
+from politeness import HostLimiter, polite_client
 
 HOST = "divar.ir"
 LIST_URL = "https://divar.ir/s/{city}/car"
@@ -66,7 +66,7 @@ def fetch(limiter: HostLimiter, cities: list[str],
         return []
     limiter.min_interval_for[HOST] = MIN_INTERVAL
     out: list[dict[str, Any]] = []
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as c:
+    with polite_client() as c:
         for city, url in _urls(cities, brands):
             if limiter.is_open(HOST):
                 break

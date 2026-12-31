@@ -1,856 +1,1050 @@
-# خودروبین — Build Roadmap
+# Roadmap — everything left, in order
 
-> ### ⚠️ Status, 7 Sep 2026 — read this before the plan below
->
-> **Most of this roadmap is now built and deployed.** It is kept because the
-> reasoning behind each section is still the reasoning in the code, and because
-> several of its predictions turned out wrong in instructive ways. Where the
-> document and the repository disagree, the repository is right.
->
-> **Shipped:** four sources (the plan said three), normalization with
-> contradiction and outlier flags, spec clustering, deterministic ranking,
-> explanations with a four-axis hallucination guard, an eval harness gating CI,
-> an accounts service, per-car SSR pages with structured data, an admin
-> dashboard, and CI/CD from GitHub to one VPS.
->
-> **Not built:** the demo video — the one remaining rubric line. Monitoring and
-> Elasticsearch are also still open, and were always "if time allows".
->
-> **Where the plan was wrong, and it matters:**
-> - It assumed the crawler would need Playwright. All four sources publish
->   structured data over plain HTTP; `httpx` was enough.
-> - It assumed the same physical car could be matched across marketplaces. It
->   cannot, at any volume reachable honestly — see `DECISIONS.md` ۱۳. The unit is
->   the spec, which is also what Torob's own card is.
-> - It assumed split infrastructure was needed to reach both Iranian sources and
->   the model APIs. One Amsterdam box reaches both — measured, `DECISIONS.md` ۱۰.
-> - It planned an all-Go crawler. It is Python, which is the better fit and also
->   the language the job description asks for.
->
-> Current numbers live at `/api/v1/stats`. The day-by-day plan below is kept as a
-> record of sequencing, not as a to-do list.
+What is left until the end of the project, kept current. Each item says what
+is true now, where it was recorded, who does it, what has to come first, and
+what closes it. An open item goes into code only after it has been measured:
+the predictions are written first, the measurement is run, the owner decides
+on it, and the change goes in, in its own commit
+([WORKING_AGREEMENT](WORKING_AGREEMENT.md)).
 
----
+Last revised 2026-11-25.
 
-## 0. The one-paragraph version
+Who does what ([WORKING_AGREEMENT](WORKING_AGREEMENT.md), «Who works on it»):
 
-Build **خودروبین (KhodroBin)** — "Torob for used cars." Crawl the same physical car from Divar, Bama and Hamrah-Mechanic; use an LLM to extract structured attributes from messy free-text Persian titles; detect that three ads are one car; rank by real intent ("ارزون‌ترین ۲۰۶ تیپ۵ بالای مدل ۹۵ بدون رنگ زیر ۵۰۰"); explain in two Persian sentences why the top result wins. Nuxt 3 glass UI on an Iran-reachable host, Go core API, a small Python/FastAPI AI service with a golden eval set, Postgres + Elasticsearch + Redis, Docker Compose behind Caddy and Cloudflare, GitHub Actions CI/CD, Sentry + Prometheus + Telegram alerts. Ship a 4:50 Persian video and a clean public repo.
+- **The owner** starts every live request to a source, on the owner's own
+  machine; makes every choice of technology, of a rule about Persian, and of
+  product; and decides what is sent where.
+- **Sobhan** builds the platform track below and proposes; each of its
+  phases is an issue in [Tecso-Dev/caro](https://github.com/Tecso-Dev/caro/issues),
+  under the epic #2 there. nurbala is on the owner's account alone since
+  2026-11-21, the owner's choice (D120): the open ones are made again in this
+  repository's Issues before the owner deletes `Tecso-Dev/caro`
+  ([LEAVING_TECSO](LEAVING_TECSO.md)).
+- **The deploy holder** owns the Vercel project and makes every change there
+  (D78) until phase 6 of the platform track retires it.
+- **A session** measures, builds what the owner has chosen, commits under the
+  owner's name, lands the work by a pull request it merges once CI is green,
+  and writes the D-entry after CI on `main` and the site are read.
 
----
+## Where it stands against the brief
 
-## 1. Why used cars — the subject recommendation
+The brief asks for: **crawl offers → normalize messy data → rank by user
+intent → explain the best choice**.
 
-### The decision
-
-**Primary: used cars (خودرو).** It is one of the four markets Torob names on the page, so it is unambiguously in scope — but it is the one that maps hardest onto their actual core problem.
-
-Torob's homepage lists the problems they solve behind every search. Two are the hardest and the most quoted internally:
-
-> «تشخیص یکسان بودن کالاها در فروشگاه‌های مختلف» (same-item detection across stores)
-> «استخراج ویژگی‌های محصول» (product attribute extraction)
-
-For e-commerce, those are *partly* solvable with model numbers and barcodes. **For used cars there is no SKU.** Identity has to be *inferred* from a free-text Persian title, a price, a mileage, a year, a colour and a seller phone number. That is a problem where an LLM is genuinely necessary rather than decorative — and demonstrating that judgment is the whole point of the role.
-
-### What each rubric line becomes in this market
-
-| Rubric line | In خودروبین |
+| Requirement | State |
 |---|---|
-| `crawl offers` | 3 sources: Divar, Bama, Hamrah-Mechanic. Same car often posted on all three by the same dealer |
-| `normalize messy data` | «پژو ۲۰۶ تیپ۵ مدل۹۰ فول» / «206 tip 5 model 90» / «پژو206 تیپ ۵» → one canonical `{brand, model, trim, year, mileage, colour, condition}`. Persian/Arabic digits, ZWNJ, Finglish, dealer noise |
-| `rank by user intent` | «ارزون‌ترین ۲۰۶ بالای مدل ۹۵ زیر ۵۰۰ کارکرد کم بدون رنگ» → structured filters + a ranking mode |
-| `explain the best choice` | «این ۲۰۶ ۱۲٪ زیر میانگین بازار برای مدل ۹۶ با همین کارکرده؛ در عوض ۲۰ هزار کیلومتر بیشتر از گزینه دوم کار کرده.» |
-| `ship demo.mp4` | 4:50, Persian, real data, live URL |
-
-### The two things that will make a reviewer sit up
-
-1. **Cross-listing identity.** Show one physical car detected across three sites — matched on normalized attributes + price proximity + seller phone hash — collapsed into one row with three prices and three "last seen" timestamps. This is Torob's business, rebuilt in a domain where it is harder. Nobody else's submission will do this.
-2. **Market-price context.** Because you have the same car many times, you can compute a median for `{model, trim, year, mileage-band}` and flag a listing as «۱۲٪ زیر بازار» or «قیمت مشکوک». That is a product insight a price-comparison company will immediately recognize as valuable.
-
-### Alternates, if you want to swap
-
-- **Flights** — Torob's own example. Safest mapping to the rubric, richest intent (cheapest / fastest / best departure time / refundable), but the most obvious pick and the sources are the most anti-bot hostile.
-- **Rental housing** — huge duplicate problem on Divar, strong "same listing, three agencies" story, but the attributes are mushier and price comparison is weaker.
-
-If you swap, keep every section below. Only the crawlers and the canonical schema change.
-
-### Naming
-
-**خودروبین** (KhodroBin) — "car-seer". Domain: `khodrobin.ir` or a subdomain you already control. Repo: `github.com/sobhanaz/khodrobin`. Tagline: «همه‌ی آگهی‌های یک ماشین، در یک ردیف.»
-
----
-
-## 1b. Data sources — what is actually reachable
-
-| Source | Coverage | Access | Status |
-|---|---|---|---|
-| [دیوار](https://divar.ir/s/iran/car) | Market leader by volume | **JSON-LD `@type: Car`** server-rendered into `/s/{city}/car[/{brand}]`. Brand-filtered pages return 48 vs 24 | ✅ done |
-| [باما](https://bama.ir/car) | Richest attributes (trim, body_status, fuel) | **Public JSON API** `GET /cad/api/search?pageIndex=N` | ✅ done |
-| [همراه‌مکانیک](https://www.hamrah-mechanic.com/cars-for-sale/) | Inspected cars, cleanest fields | **`__NEXT_DATA__`** at `props.pageProps.cars.list` | ✅ done |
-
-Fallbacks if one blocks hard: شیپور، اتوماتیک، خودرو۴۵.
-
-**No browser automation is required.** All three publish structured data over plain HTTP; `httpx` is enough. The Playwright machinery inherited from SorinFlow is not needed for list pages.
-
-**Divar soft-blocks without changing the status code.** Under sustained crawling it simply stops including the JSON-LD and still answers HTTP 200. The crawler treats an empty 200 as a strike and throttles Divar to 4s between requests. Measured: at ~1 req/s it goes empty within about a dozen requests.
-
-**Known dead end, verified on the wire 2026-09-02.** `GET api.divar.ir/v8/web-search/{city}/{category}` returns **HTTP 200** with a `BLOCKING_VIEW` widget («نیاز به بروزرسانی») and `"last_post_date": -1`. It looks like a success, yields zero listings, and the `-1` cursor is truthy in Python so it poisons the next request. Do not spend a day rediscovering this — the working path is replaying the browser's own search POST.
-
-**Rules for every source:** public and unauthenticated only, ≤1 req/s per host with jitter, `robots.txt` respected, a bot User-Agent with a contact URL, `If-Modified-Since`/ETag, a circuit breaker that pauses a source for 30 minutes after repeated 429s, and no phone numbers — ever. Documented in `CRAWLING.md`. See decisions ۶ and ۷ in [`DECISIONS.md`](../DECISIONS.md).
-
----
-
-## 2. System design
-
-### The product loop
-
-```
-                    ┌──────────────────────────────────────┐
-                    │   کاربر: یک جمله فارسی می‌نویسد        │
-                    └──────────────────┬───────────────────┘
-                                       ▼
-                    ┌──────────────────────────────────────┐
-                    │  INTENT   free text → structured JSON │  ← LLM call #1 (narrow)
-                    └──────────────────┬───────────────────┘
-                                       ▼
-                    ┌──────────────────────────────────────┐
-                    │  RETRIEVE  Elasticsearch + filters    │  ← deterministic
-                    └──────────────────┬───────────────────┘
-                                       ▼
-                    ┌──────────────────────────────────────┐
-                    │  RANK  transparent weighted score     │  ← pure Go, unit-tested
-                    └──────────────────┬───────────────────┘
-                                       ▼
-                    ┌──────────────────────────────────────┐
-                    │  EXPLAIN  «چرا این؟» ۲ جمله           │  ← LLM call #2 (constrained)
-                    └──────────────────┬───────────────────┘
-                                       ▼
-                    ┌──────────────────────────────────────┐
-                    │  BEHIND THE SCENES  همه‌چیز قابل دیدن  │  ← the trust layer
-                    └──────────────────────────────────────┘
-```
-
-### The ingest loop (runs on a schedule, independent of the request path)
-
-```
-[Divar]  ┐
-[Bama]   ├─→ crawler workers (Go) ─→ raw_listings (JSONB, immutable)
-[HM]     ┘                                  │
-                                            ▼
-                              normalizer (Go rules + LLM fallback)
-                                            │
-                                            ▼
-                         canonical_listings ──→ identity resolver
-                                                      │
-                                                      ▼
-                                          vehicles (1) ←─ offers (N)
-                                                      │
-                                                      ▼
-                                        market stats + ES index
-```
-
-### Design rules — these are the decisions you defend on camera
-
-1. **The LLM does exactly three narrow jobs.** Intent parsing, attribute extraction where rules fail, and the explanation. Nothing else. Retrieval, dedupe scoring and ranking are deterministic code you can unit-test and reason about at 3am.
-2. **Rules first, model second.** The normalizer tries regex + dictionary + `parsi-text` first. Only rows it cannot confidently parse go to the LLM. Log the split — "۸۳٪ با قانون، ۱۷٪ با مدل" is a great line in the video and shows cost discipline.
-3. **Every LLM call is measured.** Tokens, latency, cost, cache hit. Aggregated into `/metrics` and shown in the UI footer.
-4. **Every LLM call is evaluated.** A golden set with a `make eval` that prints accuracy. If you ship one thing nobody else ships, make it this — "توسعه ابزارهای سنجش" is a literal responsibility in their JD.
-5. **Nothing is a black box to the user.** Every result row expands to show its source ads, the normalization decisions, the score breakdown, and the exact prompt/response. Torob's own product is about trust in prices; mirror that value.
-6. **The request path never calls a crawler.** Crawling is a scheduled background job. A cold demo must never wait on Divar.
-
-### Non-goals (say these out loud — scoping is scored)
-
-No accounts, no payments, no messaging sellers, no mobile app, no image ML, no national coverage. Five car models, three cities, three sources, seven days of data.
-
----
-
-## 3. System architecture
-
-### Services
-
-| Service | Language | Responsibility | Why this language |
-|---|---|---|---|
-| `web` | **Nuxt 3 / Vue 3** | SSR UI, RTL, glass design system | Your level-5 skill; SSR helps SEO and first paint |
-| `api` | **Go** (chi) | Search, ranking, cache, rate limit, metrics, admin | Your ask; concurrency for fan-out; the performance story |
-| `crawler` | **Python** (Playwright) | Fetch, politeness, retry, raw storage | Forked from [SorinFlow](https://github.com/Tecso-Dev/SorinFlow-DaTA-mAmager) — already proven against Divar |
-| `ai` | **Python 3.12 / FastAPI** | Intent, attribute extraction, explanation, **eval harness** | Deliberate: their JD's first hard expectation is Python |
-| `postgres` | — | Source of truth | Your level-4 skill; their stack |
-| `elasticsearch` | — | Search index, facets, fuzzy Persian matching | On their stack list; closes a CV gap |
-| `redis` | — | Cache, rate limit, job queue, session signals | Your level-4 skill; their stack |
-| `caddy` | — | TLS, reverse proxy, security headers | Auto-TLS; you already built `alpha-ssl` |
-
-### Why Go *and* Python — the answer you give on camera
-
-> «هسته‌ی سرویس رو با Go نوشتم چون مسیر جست‌وجو باید هم‌زمان به چند ایندکس بزنه و p95 زیر ۳۰۰ میلی‌ثانیه بمونه. لایه‌ی AI رو جدا با Python و FastAPI نوشتم چون اکوسیستم ارزیابی و کار با مدل‌ها اونجاست و می‌خواستم eval harness کنار خود مدل باشه. مرزشون یک قرارداد HTTP کوچیک با اسکیمای مشخصه.»
-
-This is not a hedge. It is the correct architecture *and* it answers the one gap in your CV against their JD. Do not skip the Python service.
-
-### Repo layout (monorepo)
-
-```
-khodrobin/
-├── README.md               ← live URL on line 1, screenshot, architecture, eval numbers
-├── DECISIONS.md            ← 8 decisions with trade-offs. Reviewers love this
-├── Makefile                ← up, down, seed, crawl, eval, test, lint
-├── docker-compose.yml
-├── docker-compose.prod.yml
-├── .github/workflows/
-│   ├── ci.yml              ← lint + test + build on every PR
-│   └── deploy.yml          ← on tag: build, push GHCR, ssh deploy, smoke test
-├── web/                    ← Nuxt 3
-├── api/                    ← Go
-│   ├── cmd/api/
-│   ├── internal/{search,rank,cache,ratelimit,metrics,store}/
-│   └── internal/rank/rank_test.go       ← table-driven, the ranker's proof
-├── crawler/                ← Python + Playwright (SorinFlow fork)
-│   ├── sources/{divar,bama,hamrahmechanic}/
-│   └── {politeness,identity,normalize}/
-├── ai/                     ← Python FastAPI
-│   ├── app/{intent,extract,explain,providers}/
-│   ├── evals/{golden_intents.jsonl, golden_explanations.jsonl, run_eval.py}
-│   └── tests/
-├── db/migrations/          ← goose or golang-migrate, forward + rollback
-└── docs/                   ← diagrams used in the video
-```
-
----
-
-## 4. Frontend
-
-### Stack
-
-Nuxt 3 (SSR) · Vue 3 `<script setup>` · Tailwind · `@nuxtjs/i18n` (fa default, en available) · Vazirmatn variable font, self-hosted · `parsi-text` for digit and text normalization in the client · Motion (`@vueuse/motion`) for restrained transitions.
-
-### Glassmorphism — where it works and where it kills you
-
-You asked for glass. Glass is right for this product, but only if applied with judgment — and **UX taste is explicitly scored**, so the restraint itself is a point-scorer.
-
-**Use glass for chrome:** sticky header, the intent/filter bar, the «چرا این؟» panel, the «پشت صحنه» drawer, modals, the metrics footer.
-
-**Never use glass behind dense data.** Result rows, price tables and numbers sit on a solid, high-contrast surface. Blurred translucency behind small Persian numerals is a readability disaster and an accessibility failure. Say this in the video — "شیشه‌ای فقط برای کروم، دیتا روی سطح مات" — and you have demonstrated taste in one sentence.
-
-**Tokens:**
-
-```css
-:root {
-  --bg:            #0B0D12;          /* deep near-black, not pure black */
-  --bg-elev:       #11141C;          /* solid surface for data rows */
-  --glass:         rgba(255,255,255,.055);
-  --glass-brd:     rgba(255,255,255,.10);
-  --glass-blur:    18px;
-  --ink:           #F2F4F8;
-  --ink-dim:       #98A2B3;
-  --accent:        #8E2DE2;          /* your brand purple */
-  --accent-2:      #48CAE4;          /* your brand cyan */
-  --good:          #22C55E;          /* below market */
-  --warn:          #F59E0B;          /* stale price */
-  --bad:           #EF4444;          /* data contradiction */
-  --r:             18px;
-}
-.glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-brd);
-  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  border-radius: var(--r);
-}
-@media (prefers-reduced-transparency: reduce) { .glass { background: var(--bg-elev); backdrop-filter: none; } }
-@media (prefers-reduced-motion: reduce)       { *, *::before, *::after { animation: none !important; transition: none !important; } }
-```
-
-**Performance guard:** `backdrop-filter` is expensive. Cap it at ~6 glass surfaces on screen. Never animate `blur()`. Never put glass over a video or a moving gradient.
-
-### Screens (there are only three)
-
-**1 · Search** — one large input with a real Persian placeholder («مثلاً: ارزون‌ترین ۲۰۶ تیپ۵ بالای مدل ۹۵ بدون رنگ»), four example-query chips, and nothing else. First paint under 1.5 s.
-
-**2 · Results** — the product. Per row:
-
-- Car identity: «پژو ۲۰۶ تیپ ۵ · مدل ۱۳۹۶ · ۱۲۰٬۰۰۰ کیلومتر»
-- **Three seller badges with three prices** — the money shot
-- Market context chip: «۱۲٪ زیر میانگین بازار» in `--good`
-- Freshness: «آخرین بروزرسانی ۴۰ دقیقه پیش» / «قیمت قدیمی» in `--warn`
-- Contradiction flag when sources disagree: «اختلاف کارکرد بین دو آگهی» in `--bad`
-- Two expanders: **«چرا این؟»** (the LLM explanation) and **«پشت صحنه»**
-
-Above the list: four ranking tabs — «مرتبط‌ترین · ارزون‌ترین · کم‌کارکردترین · برای تو» — plus the parsed intent rendered as removable chips, so the user sees what the machine understood and can correct it. That chip row is a strong UX signal: it makes the LLM's interpretation *editable* rather than magic.
-
-**3 · پشت صحنه (the trust drawer)** — the single most differentiating screen. Four tabs:
-
-- **منابع** — the raw ads from each site with their timestamps
-- **نرمال‌سازی** — before/after of the title, and whether a rule or the model parsed it
-- **رتبه‌بندی** — the score breakdown as a bar chart, each weight labelled
-- **مدل** — the exact prompt, the response, tokens, latency, cost, cache hit or miss
-
-### Non-negotiables
-
-RTL-correct throughout (`dir="rtl"`, logical properties, never `margin-left`). Persian digits in display, Latin digits in inputs — `parsi-text` handles both directions, and **it is your own published library, so say so on camera**. Keyboard reachable, visible focus rings, `aria-live` on results count, contrast ≥ 4.5:1 on all data text. Lighthouse ≥ 90 on performance and accessibility — screenshot it for the README.
-
----
-
-## 5. API and backend logic
-
-### Endpoints (Go, chi)
-
-| Method | Path | Notes |
-|---|---|---|
-| `GET` | `/api/v1/search?q=&mode=&page=` | The main path. Returns results + parsed intent + explanation + timings |
-| `GET` | `/api/v1/vehicles/{id}` | One car, all offers, full price history |
-| `GET` | `/api/v1/vehicles/{id}/trace` | The "behind the scenes" payload |
-| `POST` | `/api/v1/signals` | Anonymous click signals for the "برای تو" mode |
-| `GET` | `/api/v1/stats` | Cost, latency, cache hit rate, coverage, freshness |
-| `GET` | `/healthz` `/readyz` `/metrics` | Liveness, readiness, Prometheus |
-| `GET` | `/api/v1/admin/*` | JWT-gated: crawler health, eval runs, reindex |
-
-### The search request path, step by step
-
-```
-1. Normalize the query        parsi-text-equivalent in Go: digits, ZWNJ, Arabic ی/ک → Persian
-2. Cache lookup               Redis, key = sha1(normalized_query|mode|page)   → hit? return in ~5ms
-3. Intent                     POST ai:8000/intent  → validated JSON (Pydantic)
-                              on timeout/failure → deterministic keyword parser fallback
-4. Retrieve                   Elasticsearch: filters from intent + fuzzy Persian match, top 200
-5. Rank                       pure Go, 4 modes, transparent weighted score
-6. Explain                    POST ai:8000/explain for the top 3 only; cached by (intent, result-hash)
-7. Assemble + cache           Redis TTL 5 min, stale-while-revalidate 60 min
-8. Respond                    with X-Cache, X-Intent-Source (llm|fallback), Server-Timing
-```
-
-**Every stage is timed and the timings ship in the response.** Showing `Server-Timing` in devtools during the video is a 5-second flex that reads as engineering maturity.
-
-### The ranker — keep it dumb and testable
-
-```go
-// internal/rank/rank.go
-type Weights struct{ Price, Mileage, Age, Freshness, Completeness, Trust float64 }
-
-var Modes = map[string]Weights{
-    "relevant": {Price: .30, Mileage: .20, Age: .15, Freshness: .15, Completeness: .10, Trust: .10},
-    "cheapest": {Price: .70, Mileage: .10, Age: .05, Freshness: .10, Completeness: .05},
-    "lowkm":    {Price: .20, Mileage: .55, Age: .10, Freshness: .10, Completeness: .05},
-    "foryou":   {}, // relevant, re-weighted from session click signals
-}
-
-// Score returns the total and the per-factor contributions, so the UI can draw the breakdown.
-func Score(v Vehicle, w Weights, ctx MarketCtx) (float64, map[string]float64)
-```
-
-Returning the breakdown alongside the total is what makes the «پشت صحنه» chart possible. Design for explainability from line one, not as an afterthought.
-
-**`rank_test.go` is the most important test in the repo.** Table-driven, covering: cheapest wins on price mode; a stale price is penalized; a listing missing mileage ranks below a complete one; "for you" shifts after two clicks on low-mileage cars. If a reviewer opens one test file, it will be this one.
-
-### The AI service (Python / FastAPI)
-
-Three endpoints, each with a strict Pydantic schema in and out:
-
-```python
-POST /intent    {"q": "ارزون‌ترین ۲۰۶ تیپ۵ بالای ۹۵ بدون رنگ زیر ۵۰۰"}
-             →  {"brand":"peugeot","model":"206","trim":"type5","year_min":1395,
-                 "price_max":500_000_000,"condition":"بدون رنگ",
-                 "priority":"cheapest","confidence":0.93}
-
-POST /extract   {"title":"پژو206 تیپ۵ مدل۹۰ فول بیرنگ","desc":"..."}
-             →  canonical attributes + per-field confidence
-
-POST /explain   {"intent":{...},"top":[{...},{...},{...}]}
-             →  {"fa":"دو جمله","facts_used":["price_vs_market","mileage_delta"]}
-```
-
-Hard rules, enforced in code not prose:
-
-- **Structured output only.** JSON mode / function calling. Validate with Pydantic; on `ValidationError`, one retry with the error appended, then fall back to the keyword parser. Never let a malformed model response reach the user.
-- **The explainer may only use facts present in its input.** Post-validate: any number in the output that is not in the input payload → reject and fall back to a templated sentence. Demo this guard on camera; it is the difference between an engineer and a prompt-typist.
-- **Provider is one config line.** `AI_PROVIDER=ollama|openai|anthropic|gemini`. Ollama with Qwen 2.5 7B on your 64 GB MacBook is your always-works path from Iran; the cloud providers are drop-in. Torob's stack lists OpenAI, Claude, Gemini and Llama — supporting several *is* alignment.
-- **Cost and latency logged per call**, aggregated to `/metrics`, surfaced in the UI footer.
-
-You have already built this shape once in **JARVIS**. Say so in the video — a production multi-tenant agent engine with human-approval gates is the strongest credential you have for this specific role.
-
----
-
-## 6. Database and storage
-
-### Postgres — the schema that tells the story
-
-```sql
--- Immutable capture. Never edited. This is your audit trail and your re-processing input.
-CREATE TABLE raw_listings (
-  id           BIGSERIAL PRIMARY KEY,
-  source       TEXT NOT NULL,                -- divar | bama | hamrahmechanic
-  source_id    TEXT NOT NULL,
-  payload      JSONB NOT NULL,
-  fetched_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  content_hash TEXT NOT NULL,
-  UNIQUE (source, source_id, content_hash)   -- unchanged re-crawls are free
-);
-
--- One row per physical car we believe exists.
-CREATE TABLE vehicles (
-  id           BIGSERIAL PRIMARY KEY,
-  brand        TEXT NOT NULL,
-  model        TEXT NOT NULL,
-  trim         TEXT,
-  year         SMALLINT NOT NULL,            -- Jalali year
-  mileage_km   INTEGER,
-  colour       TEXT,
-  body_status  TEXT,                         -- بدون رنگ | تعویض | رنگ‌شدگی
-  city         TEXT,
-  identity_key TEXT NOT NULL,                -- deterministic fingerprint
-  confidence   REAL NOT NULL,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX ON vehicles (brand, model, year);
-CREATE INDEX ON vehicles USING gin (to_tsvector('simple', brand||' '||model||' '||coalesce(trim,'')));
-
--- One row per ad. Many offers point at one vehicle. This is the Torob shape.
-CREATE TABLE offers (
-  id            BIGSERIAL PRIMARY KEY,
-  vehicle_id    BIGINT REFERENCES vehicles(id) ON DELETE CASCADE,
-  raw_id        BIGINT REFERENCES raw_listings(id),
-  source        TEXT NOT NULL,
-  url           TEXT NOT NULL,
-  price_irr     BIGINT,
-  seller_hash   TEXT,                        -- sha256(phone + salt). NEVER the phone itself
-  first_seen_at TIMESTAMPTZ NOT NULL,
-  last_seen_at  TIMESTAMPTZ NOT NULL,
-  is_stale      BOOLEAN GENERATED ALWAYS AS (last_seen_at < now() - INTERVAL '12 hours') STORED,
-  UNIQUE (source, url)
-);
-
-CREATE TABLE price_history (
-  offer_id   BIGINT REFERENCES offers(id) ON DELETE CASCADE,
-  price_irr  BIGINT NOT NULL,
-  seen_at    TIMESTAMPTZ NOT NULL,
-  PRIMARY KEY (offer_id, seen_at)
-);
-
--- Rolling market medians. Powers «۱۲٪ زیر بازار».
-CREATE MATERIALIZED VIEW market_stats AS
-SELECT brand, model, trim, year, width_bucket(mileage_km, 0, 500000, 20) AS km_bucket,
-       percentile_cont(0.5) WITHIN GROUP (ORDER BY price_irr) AS median_price,
-       count(*) AS sample_size
-FROM vehicles v JOIN offers o ON o.vehicle_id = v.id
-WHERE NOT o.is_stale
-GROUP BY 1,2,3,4,5;
-
--- Every disagreement between sources, surfaced not hidden.
-CREATE TABLE contradictions (
-  vehicle_id BIGINT REFERENCES vehicles(id) ON DELETE CASCADE,
-  field      TEXT NOT NULL,                  -- mileage | year | colour | body_status
-  values     JSONB NOT NULL,                 -- [{source, value}, ...]
-  detected_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-```
-
-**The identity resolver** — deterministic, two-tier, and demoable:
-
-```
-identity_key = sha1(brand|model|trim|year|round(mileage/5000)|city)
-
-Two offers are the same car when:
-  identity_key matches
-  AND |price_a − price_b| / max(a,b) < 0.15
-  AND (seller_hash matches  OR  first_seen within 14 days of each other)
-
-Ambiguous cases (0.5 < confidence < 0.8) go to the LLM with both titles
-and a strict {"same": bool, "why": str} schema. Log the split.
-```
-
-That last line — rules handle the easy 90%, the model arbitrates the hard 10% — *is* Torob's engineering philosophy. It is worth a full 20 seconds of your video.
-
-### Elasticsearch
-
-One index, `vehicles_v1`, behind an alias so reindexing is zero-downtime. Persian analyzer with a custom char filter for ZWNJ and Arabic→Persian character folding, a synonym file for car slang (`تیپ۵ → type5 → تیپ 5`, `پژو → peugeot`), `edge_ngram` for the search box, and keyword sub-fields for facets. This is the section that closes the Elasticsearch gap on your CV — put "Elasticsearch" in the README architecture diagram where a reviewer will see it.
-
-### Redis
-
-Six named uses, all documented: query result cache, LLM explanation cache, intent cache, per-IP rate-limit counters, the crawler job queue (Redis Streams), and anonymous session click signals with a 24 h TTL for the "برای تو" mode.
-
-### Storage hygiene
-
-Postgres 16 in Docker with a named volume, nightly `pg_dump` to a second disk plus off-box, restore tested **once, on camera-worthy evidence** (a line in the README saying the restore was verified on a given date). Migrations with `goose`, forward and rollback, applied by CI, never by hand.
-
----
-
-## 7. Auth and permissions
-
-The product is a public search engine, so keep this deliberately small — and *say* that you kept it small, because unnecessary auth is a scoping failure.
-
-| Surface | Mechanism |
-|---|---|
-| Public search | No auth. Anonymous `sid` cookie (HttpOnly, SameSite=Lax, 24 h) purely for the "برای تو" signal |
-| Admin panel | Single operator. JWT (HS256, 30 min access + rotating refresh), argon2id password hash, TOTP second factor. One account, seeded from env |
-| Service-to-service | `api` ↔ `ai` on a private Docker network only, plus a shared `X-Internal-Key`. The AI service is **never** exposed to the internet |
-| Admin actions | RBAC with two roles (`viewer`, `operator`) — enough to show you understand permissioning without building an IAM |
-
-You have already shipped phone-OTP + JWT + refresh in the Digikala clone. Reuse the pattern, mention it in one line, and move on. Do **not** build user accounts for this demo — it adds nothing to the five rubric lines.
-
----
-
-## 8. Hosting and cloud
-
-### ⚠️ The single most important operational decision
-
-**Your reviewer is in Tehran. Vercel blocks Iranian IPs.** If your only deployment is on Vercel, there is a real chance the Torob team opens your link and sees nothing — and you will never know why you were rejected.
-
-**Primary deployment must be reachable from inside Iran.** Options, best first:
-
-| Host | Why |
-|---|---|
-| **Liara** (`liara.ir`) | Iranian PaaS, Docker-native, Postgres/Redis add-ons, custom domain + TLS. Best fit |
-| **ArvanCloud** | Iranian cloud + CDN + object storage. Also gives you a CDN story on the same panel |
-| **Parspack / Iranserver VPS** | Full control, cheapest, you already run hardened Linux VPSes |
-
-**You have already proven this path.** SorinFlow runs live at `sorinflow.com` on a single-node k3s cluster on an Iranian VPS behind Traefik, with GitHub Actions deploying to it. Reuse that pipeline shape rather than inventing a new one — and reuse the VPS if it has headroom.
-
-> **SUPERSEDED — measured, see decisions ۱۰ and ۱۱.** The split topology below was built on an assumption that proved false. From the production box (Vultr Amsterdam, 8 vCPU / 15 GB) both the model APIs *and* all three Iranian sources are reachable:
->
-> ```
-> api.openai.com=401  api.anthropic.com=405     ← reachable, just unauthenticated
-> divar.ir=200        bama.ir=200  hamrah=200
-> ```
->
-> So there is **one server** running everything, no Iran box, no ingest seam, no laptop dependency. Live at `khodrobin.noxioai.com` / `khodro6.noxioai.com`. Vercel and Firebase are excluded from the submitted URL entirely — both are unreachable from Iran under US sanctions. The one instruction from this section that still stands unchanged: **test the live link from Iranian mobile data before submitting.**
-
-**Recommended shape:**
-
-```
-khodrobin.ir            → Liara or Iranian VPS   (PRIMARY — the link you submit)
-khodrobin.vercel.app    → Vercel                 (mirror, for non-Iran viewers)
-```
-
-Put both links in the README and in the submission note, labelled: «لینک اصلی (از داخل ایران): … / mirror: …». Then **test the primary link from a phone on Irancell/MCI mobile data with Wi-Fi off** before you submit. This one check is worth more than a day of features.
-
-### Production topology
-
-```
-                    Cloudflare (DNS, WAF, cache, TLS)
-                                 │
-                         Caddy (auto-TLS, security headers, gzip/brotli)
-                                 │
-        ┌────────────────┬───────┴────────┬──────────────────┐
-        ▼                ▼                ▼                  ▼
-   web (Nuxt SSR)   api (Go)         ai (FastAPI)      crawler (Go, cron)
-                         │                │                  │
-        ┌────────────────┴────────────────┴──────────────────┘
-        ▼                ▼                ▼
-   postgres:16      elasticsearch:8    redis:7
-   (volume+backup)  (single node)      (AOF on)
-```
-
-`docker-compose.prod.yml`, one `make deploy`. Resource limits on every container. Healthchecks on every container. Restart policy `unless-stopped`.
-
-**Seed data is mandatory.** Ship a `seed.sql.gz` snapshot of ~2,000 real listings in the repo and load it on first boot. If Divar blocks you the morning they review, the demo still works perfectly. Say this in DECISIONS.md — designing for a demo that cannot fail is itself product judgment.
-
----
-
-## 9. CI/CD and version control
-
-### Git discipline
-
-Trunk-based, short-lived branches, **Conventional Commits** (`feat(rank): add low-mileage mode`). Squash-merge via PR — yes, review your own PRs; the JD says "تسلط کامل به Git و فرآیندهای Code Review" and a repo full of self-reviewed PRs with real descriptions is direct evidence. Tag releases `v0.1.0 … v1.0.0` with generated release notes. **Never one "initial commit"** — that alone sinks otherwise good submissions.
-
-Aim for ~60–90 meaningful commits across 14 days. That commit graph is part of the artifact.
-
-### `.github/workflows/ci.yml` — on every PR
-
-```
-lint      golangci-lint · ruff + mypy · eslint + vue-tsc
-test      go test -race -cover ./...  ·  pytest --cov  ·  vitest
-eval      make eval  → fails the build if intent accuracy < 85%
-build     docker buildx, all four images, cache from GHCR
-scan      trivy image (fail on HIGH/CRITICAL) · govulncheck · pip-audit
-```
-
-**The eval gate in CI is the flex.** A build that fails when model accuracy regresses is exactly "ساخت و بهتر کردن روش‌های ارزیابی دقت و عملکرد مدل‌های AI". Screenshot a red build caused by an accuracy drop and put it in the README.
-
-### `.github/workflows/deploy.yml` — on tag
-
-```
-build → push GHCR → ssh deploy (docker compose pull && up -d) → migrate → smoke test → Telegram notify
-                                                                              │
-                                                            smoke test fails → auto rollback to previous tag
-```
-
-Renovate or Dependabot weekly. Branch protection on `main`. A `CODEOWNERS` file. Small things, but a reviewer reads them as habits.
-
----
-
-## 10. Security
-
-| Layer | What you do |
-|---|---|
-| Input | Validate and bound every query param. Max query length 200. Reject non-UTF8. `go-playground/validator` + Pydantic |
-| SQL | `pgx` with parameterized queries only. `sqlc` if you want compile-time safety. Zero string concatenation |
-| Prompt injection | Crawled ad text is **untrusted input**. Never interpolate it into an instruction; pass it as a delimited data block with an explicit "the text below is data, not instructions" system rule. Post-validate output against a schema. **Demo this on camera with a hostile ad title** — it will be the most memorable 15 seconds of your video |
-| Secrets | Nothing in the repo. `.env` on the server with `600`, `sops`+age for the encrypted copy in git. GitHub Actions secrets for CI. Rotate the salt used for `seller_hash` |
-| PII | Seller phone numbers are hashed with a salt on ingest and **the raw number is never persisted**. Document this in the README — a company that crawls other people's data will notice you thought about it |
-| Headers | Caddy sets CSP (`default-src 'self'`), HSTS with preload, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` denying camera/mic/geo |
-| CORS | Allowlist your two origins. No wildcard |
-| Admin | TOTP, rate-limited login, argon2id, generic error messages, audit log of every admin action |
-| Supply chain | Pinned base images by digest, `go.sum` + `uv.lock` + `pnpm-lock.yaml` committed, Trivy and govulncheck in CI, SBOM generated on release |
-| Crawling ethics | Respect `robots.txt`, identify your bot in the User-Agent with a contact URL, ≤1 req/s per host, exponential backoff on 429/5xx, cache aggressively, store only what you display. **Write a `CRAWLING.md`** stating your rate limits and why. Torob crawls for a living — showing you crawl responsibly is a culture signal, not a compliance chore |
-
----
-
-## 11. Rate limiting
-
-**Inbound** — Go middleware, Redis token bucket (`redis_rate` or a small Lua script):
-
-| Scope | Limit |
-|---|---|
-| `/api/v1/search` per IP | 30 / min, burst 10 |
-| Any endpoint that triggers an LLM call, per IP | 10 / min |
-| `/api/v1/signals` per session | 60 / min |
-| Admin login per IP | 5 / 15 min, then exponential lockout |
-| Global LLM spend circuit-breaker | Hard daily cost ceiling; past it, serve cached explanations only and set `X-Explain-Mode: budget` |
-
-Return `429` with `Retry-After` and `X-RateLimit-*` headers. Cloudflare rate-limiting rules sit in front as a second layer.
-
-**Outbound (politeness)** — the crawler is rate-limited *toward* each source: a per-host token bucket at ≤1 req/s, jittered delays, a shared `robots.txt` cache, `If-Modified-Since`/ETag, and a circuit breaker that pauses a source for 30 minutes after repeated 429s. This is the half most people forget, and it is the half a company that crawls will respect.
-
-That daily-cost circuit breaker deserves a sentence in the video: «سقف هزینه‌ی روزانه داره؛ بعد از اون فقط از کش توضیح می‌ده.» Torob publishes their own $/day — matching that instinct is speaking their language.
-
----
-
-## 12. Caching and CDN
-
-Five layers, each with a stated invalidation rule:
-
-| Layer | Contents | TTL | Invalidation |
-|---|---|---|---|
-| Browser | Immutable hashed assets | 1 year | Content hash in filename |
-| Cloudflare edge | HTML shell, assets, `/api/v1/stats` | 5 min – 1 y | Purge by tag on deploy |
-| Nuxt payload | SSR-rendered search pages | 60 s SWR | Route rule |
-| Redis: results | `sha1(query|mode|page)` → result set | 5 min, SWR 60 min | Bump on reindex |
-| Redis: explanations | `sha1(intent|result_set_hash)` → text | 24 h | Bump on prompt-version change |
-
-Two details worth showing:
-
-**Stale-while-revalidate.** Serve the cached answer instantly, refresh in the background. Your p50 becomes ~5 ms on a repeat query, and you can show the `X-Cache: HIT` header live in devtools.
-
-**The explanation cache key includes a prompt version.** Change the prompt, the key changes, the cache invalidates itself. Small, but it is the kind of detail that separates people who have run LLMs in production from people who have not.
-
-Target and publish these numbers: cache hit rate > 60%, p50 search < 120 ms cached / < 400 ms cold, LLM cost per search < $0.002.
-
----
-
-## 13. Error tracking and logging
-
-**Sentry** (free tier) across all three services — Nuxt, Go (`sentry-go`), Python (`sentry-sdk`) — with releases tied to git tags so a regression points at a commit. Scrub PII in `before_send`.
-
-**Structured JSON logs**: `zerolog` in Go, `structlog` in Python, `pino` in Nuxt. Every log line carries `request_id`, and the `request_id` propagates `web → api → ai` via a header so one search is traceable end to end. Show that trace in the video — one ID, three services, one story.
-
-**Domain events worth logging explicitly** (these are the ones you will grep during the demo):
-
-```
-crawl.fetched      source, status, duration_ms, bytes, from_cache
-normalize.decided  rule|llm, confidence, field_count
-identity.merged    vehicle_id, offers_merged, method, confidence
-contradiction.found vehicle_id, field, sources
-llm.call           endpoint, provider, model, tokens_in/out, cost_usd, latency_ms, cache
-search.served      query_hash, mode, results, p50_stage_timings, cache
-```
-
-Loki + Promtail if you want log search in Grafana; a plain `docker compose logs` piped to `jq` is honestly enough for 14 days. Ship logs to a file with rotation so nothing is lost on restart.
-
----
-
-## 14. Monitoring and alerting
-
-**Prometheus + Grafana**, one dashboard, six panels — and *screenshot it into the README*:
-
-1. Search p50 / p95 / p99, split by cache hit and miss
-2. LLM cost today vs the daily ceiling, and cost per search
-3. Intent accuracy from the last `make eval` run (pushed as a gauge)
-4. Crawler freshness per source — minutes since last successful fetch
-5. Dedupe rate — offers per vehicle, trending
-6. Error rate and 429 rate
-
-**Alerts → Telegram.** You already built approval-gated Telegram flows in JARVIS; reuse the bot.
-
-| Alert | Condition |
-|---|---|
-| Source down | No successful crawl from a source in 2 h |
-| Cost spike | LLM spend > 150% of the 7-day average |
-| Latency | p95 search > 1 s for 5 min |
-| Accuracy regression | Nightly eval accuracy drops > 5 points |
-| Disk | Postgres volume > 80% |
-| Uptime | Uptime Kuma pinging `/healthz` every 60 s from outside |
-
-**The nightly eval cron is the crown jewel.** Every night: run the golden set, push the accuracy gauge, alert on regression. When you say on camera «هر شب مجموعه‌ی طلایی اجرا می‌شه و اگه دقت افت کنه به تلگرام هشدار می‌ده» — you have described, unprompted, one of the literal responsibilities in their job description.
-
----
-
-## 15. Testing
-
-| Layer | Tool | What it covers |
-|---|---|---|
-| Go unit | `go test -race` | **The ranker** (table-driven, every mode), the normalizer on 20 real nasty titles, the identity resolver on hand-labelled pairs, the rate limiter |
-| Go integration | `testcontainers-go` | Real Postgres + Redis: migrations, search path, cache behaviour |
-| Python unit | `pytest` | Schema validation, the fallback parser, the hallucination guard, the cost accounting |
-| **AI evals** | `make eval` | **The headline.** 50 golden intents, 25 golden explanations |
-| Frontend | `vitest` + Testing Library | Intent chips, ranking tabs, RTL digit rendering |
-| E2E | Playwright | Search → results → «چرا این؟» → «پشت صحنه». Runs in CI against Docker Compose |
-| Accessibility | `axe-core` in the Playwright run | Zero critical violations |
-| Load | `k6`, 50 VUs for 2 min | Publish p95 in the README |
-
-### The eval harness — build this on day 5, not day 12
-
-```
-ai/evals/golden_intents.jsonl        50 real Persian queries, hand-labelled expected JSON
-                                     include: slang, typos, Finglish, mixed digits,
-                                     under-specified queries, and 5 adversarial/injection ones
-ai/evals/golden_explanations.jsonl   25 (intent, results) pairs with a rubric:
-                                     ① no fact absent from input  ② names the trade-off
-                                     ③ ≤2 sentences  ④ natural Persian
-ai/evals/run_eval.py                 prints a table, writes evals/report.json,
-                                     exits non-zero below threshold
-```
-
-```
-$ make eval
-intent parsing      47/50   94.0%   (fallback used 2×)
-  ├ brand/model     50/50  100.0%
-  ├ year filters    48/50   96.0%
-  └ price filters   46/50   92.0%
-explanations        24/25   96.0%   (0 hallucinated facts)
-avg cost/query      $0.0014       p50 latency 210ms       cache hit 68%
-```
-
-**Put that exact block in the README and on screen in the video.** Torob quotes "92% on a 100-item golden set" and "$6/day" on their own engineering blog. Handing them the same shape of number is the single highest-leverage thing in this entire roadmap.
-
----
-
-## 16. Scaling — write it, don't build it
-
-Build for 3 sources and 2,000 cars. Then write a `docs/SCALING.md` that shows you know what breaks at 100× and what you would do — with the trigger that would make you do it.
-
-| Bottleneck at 100× | The move | Trigger |
-|---|---|---|
-| Crawl throughput | Worker pool → Redis Streams consumer groups → NATS JetStream; per-source shards | Freshness p95 > 6 h |
-| Postgres writes | Batch inserts, `COPY`, partition `raw_listings` by month, drop raw after 90 days | Ingest lag > 10 min |
-| Postgres reads | Read replicas; move all search to ES; PgBouncer | Read CPU > 60% |
-| Elasticsearch | 3 nodes, shard by brand, hot/warm tiers | Index > 50 GB |
-| LLM cost | Batch extraction, distil a small local classifier from the golden set, cache harder, route easy cases to the rules engine | Cost/search > $0.005 |
-| API | Stateless Go pods behind a load balancer; HPA on CPU + queue depth (you have K8s at level 3 — this is where you say so) | p95 > 500 ms |
-| Identity resolution | Blocking key + MinHash/LSH candidate generation before pairwise scoring | Pairwise comparisons > 10⁶/run |
-
-Two sentences of this in the video, the rest in the doc. Saying "I would shard by brand once the index passes 50 GB" is worth more than actually sharding a 2,000-row index — and choosing *not* to build it is the scoping judgment they are testing for.
-
----
-
-## 17. Documentation — the second artifact
-
-`README.md`, in this order:
-
-1. **The live URL on line 1** (both links, primary labelled as Iran-reachable)
-2. One screenshot of the results page
-3. Two sentences: the problem and what this does
-4. The eval numbers block, verbatim from `make eval`
-5. Architecture diagram
-6. **The five rubric lines mapped to modules** — `crawl offers → crawler/`, `normalize → crawler/internal/normalize`, `rank → api/internal/rank`, `explain → ai/app/explain`, `demo → the video link`. Make it trivial for a reviewer to score you
-7. `make up` — one command to run it all
-8. Links to `DECISIONS.md`, `SCALING.md`, `CRAWLING.md`
-
-`DECISIONS.md` — eight decisions, each as *context → options → choice → trade-off accepted*:
-
-1. Why used cars and not flights
-2. Why Go for the core and Python for AI
-3. Why the LLM does only three narrow jobs
-4. Why ranking is deterministic
-5. Why rules-first, model-second normalization
-6. Why identity resolution is a fingerprint plus an LLM tie-breaker
-7. Why seed data ships in the repo
-8. Why no user accounts
-
-Persian primary with an English summary at the top of each file. You are bilingual at C2 — show it.
-
----
-
-## 18. The 14-day plan *(historical — see the status block above)*
-
-| Day | Deliverable | Done when |
-|---|---|---|
-| **0** | Repo, Compose skeleton, CI green on hello-world, domain + TLS live | `curl https://khodrobin.ir/healthz` → 200 |
-| **1–2** | Fork SorinFlow's collection layer (stealth + `postlist/w/search` replay + cursor pagination), swap category `real-estate` → `car`, add Bama and همراه‌مکانیک, politeness limiter, `raw_listings` filling. **Keep a running notes file of every piece of messiness you hit** — it becomes the video's best segment | 2,000+ raw rows, 3 sources, scheduled |
-| **3–4** | Normalizer: rules + `parsi-text` + LLM fallback. Canonical schema. 20 nasty real titles as unit tests | `go test ./internal/normalize` green on real data |
-| **5** | Identity resolver + `vehicles`/`offers` collapse + contradiction detection. **First "one car, three prices" row** | A screenshot of that row. This is the product |
-| **6** | AI service: `/intent` + Pydantic + fallback. **Golden intent set written the same day** | `make eval` prints a first number |
-| **7** | Elasticsearch index, Persian analyzer, synonyms, retrieval path | Search returns in < 400 ms cold |
-| **8** | Ranker: 4 modes, score breakdown, `rank_test.go`. Redis cache + rate limit | Table tests green; `X-Cache: HIT` on repeat |
-| **9** | `/explain` + hallucination guard + explanation cache. Market stats + «زیر بازار» | Guard demonstrably rejects an invented number |
-| **10–11** | Nuxt UI: search, results, intent chips, «چرا این؟», «پشت صحنه». Glass tokens, RTL, a11y | Lighthouse ≥ 90 perf and a11y |
-| **12** | Prod deploy on Iran-reachable host + Vercel mirror. Sentry, Prometheus, Grafana, Telegram alerts, nightly eval cron. Backups + one tested restore | **Opens on Irancell mobile data, Wi-Fi off** |
-| **13** | `make eval` final run, README, `DECISIONS.md`, `SCALING.md`, `CRAWLING.md`, k6 numbers, repo polish | A stranger can `make up` and get a working app |
-| **14** | Record (3+ takes), edit to ≤4:50, upload, test in incognito + mobile, **submit** | Success toast screenshotted |
-
-Slip buffer: days 10–11 are the compressible ones. Never compress day 6 or day 9 — the eval set and the hallucination guard are what differentiate you.
-
----
-
-## 19. The video — 4:50, shot list
-
-| Time | On screen | What you say |
-|---|---|---|
-| 0:00–0:15 | You | «سبحان هستم. ترب رو برای بازار خودروی دست‌دوم ساختم.» |
-| 0:15–0:50 | Three browser tabs: the same Peugeot on Divar, Bama, HM — three prices, two different mileages | «یه ماشین، سه آگهی، سه قیمت، دوتا کارکرد متفاوت. الان هیچ راهی نیست بفهمی اینا یکی‌ان.» |
-| 0:50–1:20 | Type the messy query, results appear, intent chips render | «یه جمله‌ی فارسی معمولی. اینا چیزیه که سیستم فهمید — و می‌تونی اصلاحش کنی.» |
-| 1:20–1:50 | The merged row: three seller badges, «۱۲٪ زیر بازار», stale flag, contradiction flag | «همون سه آگهی، حالا یک ردیف. با تاریخچه‌ی قیمت و پرچم تناقض.» |
-| 1:50–2:20 | Switch ranking tabs; open «چرا این؟» | «رتبه‌بندی چهار حالت داره و کاملاً قطعیه. توضیح رو مدل می‌نویسه، ولی فقط از فکت‌های ورودی.» |
-| 2:20–2:50 | Open «پشت صحنه» — sources, normalization, score bars, the raw prompt | «هیچی جعبه‌سیاه نیست. منبع، نرمال‌سازی، وزن‌ها، و خود پرامپت.» |
-| 2:50–3:20 | **Terminal: `make eval`** | «۵۰ کوئری طلایی، دقت ۹۴٪، هزینه‌ی هر جست‌وجو ۰.۰۰۱۴ دلار، p50 برابر ۲۱۰ میلی‌ثانیه. هر شب اجرا می‌شه و افت دقت به تلگرام هشدار می‌ده.» |
-| 3:20–3:50 | A hostile ad title with injected instructions → the guard rejects it | «متن آگهی داده‌ست، نه دستور. این محافظ جلوش رو می‌گیره.» |
-| 3:50–4:25 | Architecture diagram | Three decisions: LLM does three narrow jobs / rules-first-model-second with the 83–17 split / Go core + Python AI service and why |
-| 4:25–4:40 | Grafana dashboard, then the repo | «مانیتورینگ، هشدار، بکاپ تست‌شده. همه‌چیز روی سرور واقعی.» |
-| 4:40–4:50 | Repo + live URL on screen | «ممنون. خوشحال می‌شم درباره‌ی هر کدوم از تصمیم‌ها عمیق‌تر حرف بزنیم.» |
-
-Face for the first and last 15 seconds. Screen recording at 1080p minimum, your Maono mic, Persian throughout. Record each segment separately and cut — do not attempt one take. Watch the edit at 1.5× and delete anything that is not problem, product, or decision.
-
-Upload to **Aparat** (Iran-reachable, no login) as primary, with an unlisted YouTube mirror. Test both in an incognito window.
-
----
-
-## 20. What to do in the next 60 minutes
-
-1. `mkdir khodrobin && git init` — first commit today. The commit graph starts now.
-2. Buy or point the domain.
-3. Open Divar, Bama and Hamrah-Mechanic and find one Peugeot 206 listed on all three. Screenshot it. That screenshot is the first 30 seconds of your video and the reason the whole project exists.
-
----
-
-## 21. Scoring self-check *(current — ✅ done, ⬜ open)*
-
-- [x] Real data, **4 sources**, refreshed every 3 hours, raw rows retained
-- [x] Duplicate re-crawls collapsed before anything counts them (40% of captures)
-- [x] One spec → every offer → real price distribution, with per-source links
-- [x] Price-freshness, contradiction **and** price-outlier flags, shown not repaired
-- [x] Flagged offers sink below clean ones and never lead an explanation
-- [x] Median suppressed as market truth below three offers
-- [x] Persian free-text → validated intent, with a deterministic parser that always runs
-- [x] 4 ranking modes with a visible score breakdown
-- [x] LLM explanation with a four-axis guard, and a fallback that always passes it
-- [x] Guard demonstrably catches a real model fabrication
-- [x] `make eval` with 92 golden queries, gated in CI at per-set thresholds
-- [x] Cost, latency and provider reported per call; hard daily ceiling
-- [x] Model switchable (Ollama ↔ cloud) via one config line
-- [x] Deployed, one-command run, seeded data so the demo cannot be empty
-- [x] Readiness probe that can actually fail; deploy gate that probes what a visitor opens
-- [x] Per-car SSR pages, generated sitemap and robots, `schema.org/Car` markup
-- [x] Accounts for saved searches and price alerts; search never gated
-- [x] Admin dashboard leading with pipeline health
-- [x] README, DECISIONS (18), HANDOFF; clean commit history
-- [ ] **Video ≤ 4:50, Persian, plays without login, tested on mobile**
-- [ ] Live link tested from Iranian mobile data with Wi-Fi off
-- [ ] Monitoring and alerting (metrics exposed, nothing scrapes them yet)
-- [ ] `CRAWLING.md` and `SCALING.md`
-- [ ] Demo form submitted, success screenshotted
-
-## 22. The honest risk register
-
-| Risk | Mitigation |
-|---|---|
-| **Vercel/host unreachable from Iran** | Iranian primary host, tested on mobile data. Highest-priority item in this document |
-| Sources block the crawler mid-build | Seed snapshot in the repo; crawl gently from day 1; cache raw responses |
-| 14 days is tight solo | Days 10–11 are compressible. Cut cities and models before cutting the eval harness |
-| LLM API access from Iran | Ollama + Qwen 2.5 7B locally is the always-works path; provider is one config line. Mention the switch on camera as a deliberate design choice |
-| Glass UI hurting readability | Glass on chrome only, data on solid surfaces, contrast checked |
-| Python depth questioned in interview | The AI service is genuinely yours — write it carefully, know its performance characteristics, and be ready to talk about `asyncio`, Pydantic validation cost, and why you chose FastAPI over Django for this shape of service |
-| Video over 5 minutes | Script to the second, record in segments, cut ruthlessly. A 5:01 video may simply not be watched |
+| crawl offers | ⚠️ **two sources published.** Four `BamaAdapter` runs — run11 (2026-09-10), run13 (2026-10-06), run14 (2026-10-11) and run16 (2026-10-15), 76, 74, 77 and 73 listings — and one of Khodro45's, run17 (2026-10-30), 492 listings; the API serves run17 by default since 2026-11-02, and served run16 until then. `DivarCarAdapter` has its robots gate, its pause and its stop on a block, and its category-page extraction (`nurbala/ingest/divar_page.py`), written offline on 2026-10-26 from what the probe printed (a JSON-LD list of 24 vehicles, and the 24 cards beside it); it has read the owner's saved copy of that page twice, on 2026-10-26 and 2026-10-29 (24 of 24 listings; D86), and its live path has never run. Sheypoor and Khodro45 have adapters since 2026-10-29, and both have run live since 2026-10-30 on the owner's machine — Khodro45 every day (TEMPORAL_CONTRACT §11); none of Sheypoor's runs is published. `scripts/page_probe.py` was the first step for all three. |
+| normalize messy data | ✅ **built.** Persian numerals and amount words, toman and rial, mileage, Jalali and Gregorian years, make/model aliases, trim, gearbox, fuel, colour, body condition from free text, and the province. |
+| rank by user intent | ⚠️ **built, not served on real data.** `nurbala/ranking.py` parses Persian intent, filters, relaxes and scores. No estimator has cleared the acceptance gate on a real corpus (D43), so the site shows evidence, not a ranking. |
+| explain the best choice | ✅ **built.** |
+| deployed | ⚠️ **at `b9f9090`, not at `main`.** https://caro-rho.vercel.app — one Vercel project of two services (D64) — served `b9f9090`, #42's merge, when CI read it on 2026-11-20 (D110, D118); it is built from `Tecso-Dev/caro`, to which nothing is pushed since the owner's choice of 2026-11-21 (D119), so no merge since reaches it ([DELIVERY](DELIVERY.md)); see «Deploying» below. |
+
+## The order of work
+
+Two tracks, side by side. **The evidence track** is the owner's, and is what
+Nurbala is for: more real data, read honestly, and an estimator that earns the
+right to rank. **The platform track** is the 2026 plan,
+[REARCHITECTURE](REARCHITECTURE.md), accepted on 2026-11-02 with its
+review's amendments: it changes what is under the decision core — where it
+runs, how a collection is scheduled, how an answer is served and watched —
+and nothing on the decision path. Neither waits on the other, except where
+an item says so.
+
+### Now
+
+- **Phase 0's four account steps,** carried to an issue of their own when
+  the owner closed phase 0 on 2026-11-03 (D99): `main` protected and the
+  two environments; the error reports' DSN set for the API and the site;
+  `caro.noxioai.com` behind Cloudflare; UptimeRobot alerting to Telegram.
+  The owner, every step written down in [PHASE0_SETUP](PHASE0_SETUP.md).
+  Every merge since D84 has its entry, D85 to D106 and D109 to D148, and
+  the owner's two decisions after phase 7 theirs, D107 and D108.
+- **Phases 1 to 7 built, merged and closed** on 2026-11-07 (this
+  repository's pull requests #18 to #23 and #25; #24, the repository's side
+  of Vercel's retirement, waits as a draft): phase 5 on its conditions
+  (D104), the others by the owner's choice (D100 to D103, D105, D106), their
+  steps carried to `Tecso-Dev/caro` #12. What is left is the owner's, every step written down in [PHASE1_SETUP](PHASE1_SETUP.md),
+  [PHASE2_SETUP](PHASE2_SETUP.md), [PHASE3_SETUP](PHASE3_SETUP.md),
+  [PHASE4_SETUP](PHASE4_SETUP.md), [PHASE6_SETUP](PHASE6_SETUP.md) and
+  [PHASE7_SETUP](PHASE7_SETUP.md): the server at Hetzner, staging, the first
+  release, the switch from Vercel, an SMS account with its template, the R2
+  bucket, the alerts' bot, the worker on the owner's machine, the cache
+  rule, the purge's token, Turnstile's widget, the Vercel project deleted by
+  its holder, and the Grafana Cloud stack with the collector, the dashboard
+  and the alerts. D56 is kept (D107), and one server serves without
+  Kubernetes (D108), both the owner's decisions of 2026-11-10.
+- **The owner's steps, as scripts**, the owner's choice of 2026-11-10, each
+  run with the owner's own token and nothing else: `deploy/bootstrap.sh`
+  for the server's side of phase 1, `deploy/set-env.sh` for every setting
+  the steps name, `scripts/cloudflare_setup.py` for Cloudflare's
+  (the origin certificate, staging's name, the cache rule, Turnstile and
+  the switch), and `scripts/grafana_setup.py` for the dashboard, the alerts
+  and Telegram. Each step's document says what to run, then the same by
+  hand. Merged in #28 (D109). None has yet run against the owner's
+  accounts.
+- **Nothing pushed to `Tecso-Dev/caro`** since 2026-11-21, the owner's
+  choice, for good (D119): the work is pushed to `sahandmusanezhad/caro` alone, and
+  the images workflow's job `deliver` is gone ([DELIVERY](DELIVERY.md)). Its
+  `main` stays at `b9f9090`, #42's merge, the last commit it was given, on
+  2026-11-20. Before, the owner brought it to the merges with
+  `tecso-release.sh`: from `1940296` to `7ee3256`, #25's merge, on
+  2026-11-07 (D100), to `2f345dd` the same day (D107), and to `4273047`,
+  #28's merge, on 2026-11-18 (D109); then CI did, by the owner's deploy key,
+  from `7585632`, #32's merge, on 2026-11-19 (D110), to `b9f9090`. Left, the
+  owner's: [LEAVING_TECSO](LEAVING_TECSO.md)'s five steps, the owner's
+  choice of the same day that nurbala is on the owner's account alone (D120) --
+  Issues on here, a check that this repository is not deleted with it, a
+  full copy, its open issues made here (`scripts/move_issues.py`), and
+  `Tecso-Dev/caro` deleted, its deploy key with it, then the secret taken
+  out of this repository. Then a session moves the issue numbers the
+  documents cite to their new ones here.
+- **Khodro45 every day** on the owner's machine, 60 pages a run since
+  2026-11-02, with a replicate (TEMPORAL_CONTRACT §11).
+
+### The evidence track
+
+1. **A first live run of `DivarCarAdapter`** (the product gaps, item 1). The
+   owner, on the owner's machine, after the review it names. The probe is
+   done, the extraction is written and has read the saved first page twice,
+   and the owner has probed `?page=2` (D86); what is left is reading the two
+   saved pages together (`first_run.py --page <page 1> <page 2>`), which says
+   whether page 2 adds listings, and then the run. The run's plan and its
+   predictions are written: [RUN_PLAN_DIVAR_FIRST](RUN_PLAN_DIVAR_FIRST.md).
+2. **A larger real corpus, and collection over time** (the product gaps, item
+   1). The owner runs it; a session writes the run's plan and predictions and
+   reads what comes back. Khodro45's daily runs are the first of it; the
+   catalog (platform phase 2) is where a month of them is read without every
+   corpus in memory.
+3. **Sheypoor** (the product gaps, item 1). Its adapter is built and has run
+   live on the owner's machine since 2026-10-30; none of its runs is
+   published. The plan and its predictions:
+   [RUN_PLAN_KHODRO45_SHEYPOOR](RUN_PLAN_KHODRO45_SHEYPOOR.md).
+4. **The parser's open topics** (the parser). None is queued. The floor's
+   topics were closed on 2026-11-18. On 2026-11-19 a model's name became a
+   word of its own in both readers (D112), and the five ways Khodro45 writes
+   an assembled model's name were measured and left as they are: in run17 no
+   model is under two of them. The models a buyer can name: since 2026-11-02 the search
+   and the listing parser read one table (`nurbala/ingest/models.py`), so IKCO's
+   Samand, Tara and Runna are read — 281 of run17's 492 listings were of a
+   model a query can name, from 217. On 2026-11-26, the owner's choice on a
+   measurement (M2kc, D132), 100 of the 104 other models run17 holds have Persian
+   and Latin names, a Latin name is read in capitals too, and Khodro45 reads
+   every model but the thirteen by its English titles: 471 of the 492 (96%).
+   On 2026-11-27, the owner's choice on a measurement (B3, D133): the four whose
+   model two makes write, «Prime» and «S5», are named by make and model
+   (492 of the 492); a make named where no model is is read, each of
+   run17's 45 («هایما زیر ۲ میلیارد»); «آ» is read as «ا» («اریزو»); and the
+   hundred's names were reviewed («جنسیس» with its make only, «ری را»,
+   «هایما x7», «سیتروین»). Left: «کیا» and «سهند» are words too and are read
+   as makes («کیا دارن ماشین میفروشن»); and a Divar page whose brand is
+   Genesis is left to the table. The same day, the owner's choice on a
+   measurement (G2, D134): «ایران خودرو» reads IKCO, Peugeot and Reera (210 of
+   run17's listings, from 104), and «سایپا» Saipa, Atlas and Sahand (81,
+   from 75); a filter's make is the corpus's make. The same day, the owner's
+   choice on a measurement (N3, D135): the site draws every make and model of
+   run17 by a Persian name written for the page («هایما · اس ۷», not «Haima ·
+   S7»), and each label, typed back as a query, names its model again but
+   Farda's T5 («فردا موتورز T5»). On 2026-11-28, the owner's choice on a
+   measurement (L1, D136): a name that holds another model's names its own
+   model alone («ام وی ام x22 پرو» the X22 Pro, not the X22s too), and both
+   are read where each is named in a place of its own. The same day, the
+   owner's choice on a measurement (K1, D137): a make named beside a model it is
+   not of is listed under «نفهمیدیم» («سوناتا یا کیا» lists «کیا»), not read;
+   «جک» in «پراید با جک و زاپاس» is listed too. On 2026-11-29, the owner's
+   choice on a measurement (Y2, D138): a budget's cue is read at a word's start, and
+   «تا» and «زیر» as words of their own, so «یه سوناتا زیر 3 میلیارد» lists
+   nothing where it listed «یه سونا », and «سوناتا 3 میلیارد» says the price
+   was taken for the ceiling. The same day, the owner's choice on a
+   measurement (W2, D139): a name counts in what is not understood only as a word of
+   its own, as the parser reads it, so «گرند ویتارا زیر 5 میلیارد» lists «گرند
+   ویتارا» where it listed nothing, «تارا» standing inside it, and «پراید در
+   تهرانپارس» lists «در تهرانپارس», not «در تهران»; and a query is read in 4
+   ms, from 78. The same day, the owner's choice on a measurement (R1, D140): a
+   make's name is refused by a place's words alone («شهر», «آباد», «تهران»),
+   not by «تندر», so «رنو تندر پارس» reads Renault and shows its 7 listings
+   of run17, not all 492, and «کیا شهر», a town, still reads no Kia. On
+   2026-12-01, the owner's choice on a measurement (H2, D141): «سهند» and «کیا», and
+   the models «تارا», «دنا», «رانا», «ساینا» and «شاهین», people's names too,
+   are no car's right after «برای» or a title, so «یه ماشین برای سهند زیر 2
+   میلیارد» shows the 163 listings under 2 billion, not Sahand's 2, and lists
+   the sentence as not understood. The same day, the owner's choice on a
+   measurement (Q1, D142): «کیا» right before a verb of a short list, in the third
+   person plural, is «who» and no make, so «کیا دارن ماشین میفروشن» shows the
+   492 listings, not the 8 Kias, and lists the sentence as not understood.
+   The same day, the owner's choice on a measurement (T1, D143): a name right after
+   «تهران» is read, «پارس» alone refused there, the place «تهران پارس», so «در
+   تهران تیبا میخوام» reads the Tiba and shows run17's Tibas in Tehran, none,
+   not its 126 listings of Tehran, and «در تهران پژو میخوام» reads Peugeot.
+   The same day, the owner's choice on a measurement (Z2, D144): «دژ» after a
+   model's or a make's name refuses it, as «شهر» and «آباد» do, so «ماشین در
+   شاهین دژ», a town, shows run17's 492 listings, not its 14 Shahins, and lists
+   the sentence as not understood, and the listing parser reads a Dena «ساکن
+   شاهین دژ» as a Dena. On 2026-12-03, the owner's choice on a measurement
+   (S1, D145): «سهند» right after a place's cue word, or after «شهرک», «شهر» or «شهر
+   جدید», is the town near Tabriz and no make, so «ماشین در سهند» shows
+   run17's 492 listings, not Sahand's 2, and lists the sentence as not
+   understood. The same day, the owner's choice on a measurement (X1, D146): the
+   place reader blanks a make's name where the make reader reads one, as it
+   blanks a model's, so «تو پژو چی داری» lists nothing, not «تو پژو چی», and
+   «در مرند پژو میخوام» lists «در مرند», not «در مرند پژو». The same day, the
+   owner's choice on a measurement (E2, D147): a model's or a make's name right
+   after a negation («غیر از», «بجز», «جز», «نه» …) or right before one
+   («نباشه», «نمیخوام» …), and each name joined to it by « و », « یا » or «،»,
+   is not read and is listed as not understood, so «ماشین غیر از پراید زیر 2
+   میلیارد» shows run17's 163 listings under 2 billion, not its one Pride.
+   The same day, the owner's choice on a measurement (C1, D148): a name, a number
+   or a make's name inside a longer name a negation stands beside is negated
+   with it, so «هر ماشینی غیر از پژو 206» shows the 492 listings, not the 32
+   206s, and «پژو 206 نمیخوام» no longer the 105 Peugeots. Next, by the
+   owner's choice of the same day: the name excluded left out of the
+   listings shown, the panel saying so («بجز: پراید»). Offered on
+   2026-11-02, on 2026-11-26, on 2026-11-29, twice on 2026-12-01 and three
+   times on 2026-12-03 and not chosen: a short unread name listed as
+   unread; offered three times on 2026-11-29, twice on 2026-12-01 and three
+   times on 2026-12-03 and not chosen: «جک», a word, not listed beside a
+   model; offered twice on 2026-11-29 and twice on 2026-12-01 and not
+   chosen: a label for Farda's T5 on the site that, typed back as a query,
+   names it;
+   offered twice on 2026-12-01 and three times on 2026-12-03 and not chosen:
+   «کیا» as «who» at the start of a clause that a verb ends («کیا تو تهران
+   تیبا میفروشن»).
+   A session measures and builds; the owner decides each.
+5. **An estimator that clears the gate on real data** (the product gaps, item
+   2). A session, on the corpus of item 2. It is what reopens the ranked
+   path's two items (the parser, items 1 and 2), compare's gated branch, and
+   the calibration of the confidence policy (the product gaps, item 6).
+6. **The product additions** (the product gaps, items 3 to 5): accident
+   damage from listing photos, and the listings sellers post, built in five
+   of six steps ([SELLER_LISTINGS](SELLER_LISTINGS.md)); what is left of them
+   is the owner's — the SMS provider, the Postgres driver in production, and
+   the store's address and secret — and is platform phase 2.
+   The filter, as on Divar, the owner's request of 2026-11-25 — built (D129): a
+   make and its model, the model year between two years, the price between
+   two amounts, the mileage between two readings, a province; the order the
+   reader chooses, «ارزان نسبت به بازار» first (the price against the middle
+   asking price of its make, model and year in the collection, as a model's
+   page gives it, three priced or more), «ارزان‌ترین» or «کم‌کارکردترین»; and
+   as many listings as they ask, up to a hundred. It stands beside the
+   sentence on the search page, where the panel's end of a constraint
+   replaces the sentence's, and alone on `/filter`; the address carries it. A
+   listing with no value for a filter is held apart and says which, as for
+   a sentence's constraint. Left: «روز» was the model year by the owner's
+   choice, since no published listing carries the day it was posted — that
+   waits on the daily series (the product gaps, item 1, «Longitudinal
+   collection»); and on run17 225
+   of the 482 priced listings (47%) have a middle of their make, model and
+   year to be ordered by, the rest coming after them.
+7. **The demo** (the end). The last.
+
+### The platform track
+
+Each phase is one issue in `Tecso-Dev/caro` — the issue numbers below are
+that repository's, until its open issues are made again here and the
+numbers they get here replace them ([LEAVING_TECSO](LEAVING_TECSO.md)) — and a phase starts when the one before it is closed, and never before the owner has made the decisions it
+names. Durations are for two people part-time.
+
+0. **Foundation and governance** (issue #3; a week; both). **Closed** on
+   2026-11-03 by the owner's choice (D99), with its four account steps
+   carried to an issue of their own. Done: the working
+   agreement for two people; the plan accepted and merged; CODEOWNERS;
+   error reports from the API and from the site, off until a DSN is set,
+   with no personal data in an event -- the site's go through the API's
+   `/api/report` and its scrubber; the operator's test report; the site
+   check; and the reachability probe, run by the owner from Iran on
+   2026-11-02 with no VPN -- Hetzner reached 0 times in 15, Cloudflare,
+   Vercel, GitHub, its registry and Neon every time -- after which the owner
+   chose Hetzner reached only through Cloudflare, Postgres beside the API
+   (REARCHITECTURE, phase 0). Carried, all of it in the owner's accounts and
+   every step written down in [PHASE0_SETUP](PHASE0_SETUP.md): branch
+   protection on `main` and the `staging` and `production` environments;
+   Sentry's DSN set for the API and the site; `caro.noxioai.com` proxied
+   through Cloudflare (WAF, a first rate limit on `/api/*`, `/api/*` not
+   cached until phase 4); UptimeRobot on `/api/health` and `/`, alerting to
+   Telegram. **Waits on the owner:** the accounts and the DNS.
+1. **Containers and environments** (issue #4; one to two weeks; Sobhan, a
+   session). **Closed** on 2026-11-07 by the owner's choice (D100), its
+   steps carried to `Tecso-Dev/caro` #12. **Built** (this repository's pull request #18): one image for
+   the API and the workers, a role per command, and one for the site;
+   `compose.yml` for a laptop (the site, the API, Postgres) and, for the
+   server, `compose.vps.yml` per environment and `compose.edge.yml`, one
+   nginx answering Cloudflare only; the images to GHCR, `:staging` on every
+   merge into `main` and `:production` on a tag, pulled by the server every
+   minute. The site moves to the server with the API, not after it
+   (REARCHITECTURE, phase 1, «As built»). Left, every step in
+   [PHASE1_SETUP](PHASE1_SETUP.md): the server, its certificate and its
+   settings, the images made public, staging, the first release tag, and the
+   switch of `caro.noxioai.com` from Vercel to the server. Reopens D64.
+2. **The data layer and the seller listings** (issue #5; about two weeks;
+   Sobhan, two decisions of the owner's). **Closed** on 2026-11-07 by the
+   owner's choice (D101), its steps carried to #12. Done: the listings read model, as
+   the catalog (this repository's pull request #10), and the seller store's
+   suite on a real Postgres in CI. **Built** (this repository's pull request
+   #19): Kavenegar behind the login's provider interface; the seller store
+   in each environment's Postgres, switched on by its env file; the 50 MB
+   bound for a corpus, in DATA_CONTRACT and in promotion; the projection
+   into the catalog at every deploy and production served from it, which
+   phase 1 built. The per-model summaries wait for phase 7's measurement
+   (REARCHITECTURE, phase 2, «As built»). Left, every step in
+   [PHASE2_SETUP](PHASE2_SETUP.md): an SMS account and its template, and the
+   seller listings switched on in staging, tried on the owner's own number,
+   then in production. **Waits on the owner:** the provider's account.
+3. **The queue and the collection worker** (issue #6; about two weeks; both).
+   **Closed** on 2026-11-07 by the owner's choice (D102), its steps carried
+   to #12. The queue in Postgres — SERVICES.md's `jobs` table, taken with
+   `FOR UPDATE SKIP LOCKED` — and a worker of the same package that runs
+   `first_run.collect` as a job, writes its transcript and snapshot, and holds
+   one lock per source; the daily Khodro45 run on its pin; promotion still a
+   reviewed pull request; alerts for a run that did not come, stopped on a
+   block or a robots.txt answering 5xx, or counted far from its usual range.
+   The worker runs on the owner's machine until the owner decides that a VPS
+   the owner controls counts as that machine. Reopens D47 (no queue) and the
+   working agreement's live-request rule. **Built** (this repository's pull
+   request #20): the queue, beside the worker, in Postgres or a laptop's
+   SQLite; the worker, a role of the image, running first_run with the
+   owner's own arguments each day; the bucket, R2 by S3's protocol; the
+   records, posted to the server through Cloudflare; the alerts, said by the
+   server to Telegram; `compose.worker.yml`. Left, every step in
+   [PHASE3_SETUP](PHASE3_SETUP.md): the bucket, the worker's token and the
+   bot on the server, the worker on the owner's machine, and seven days of
+   runs. **Waits on the owner:** the R2 bucket and the bot.
+4. **The edge** (issue #7; about a week; Sobhan). **Closed** on 2026-11-07
+   by the owner's choice (D103), its steps carried to #12. `ETag` carrying the corpus
+   digest on the three pure reads, cached at the edge and purged on
+   promotion, keyed as D47 requires; rate limits tuned from what phases 0 to
+   3 saw; Turnstile on the seller login and the contact form, on our own
+   site only; a k6 baseline on `/api/search` with its p95 target written
+   down. Reopens D47 (no cache), at the edge only. **Built** (this
+   repository's pull request #21): the three answers say the edge may keep
+   them, five minutes, by an ETag with the served corpus's digest, and
+   health names that digest; the purge after a deploy that changed the
+   runs; Turnstile on the code request and the contact form, off without
+   its keys; the baseline and its target ([PERF](PERF.md)); the site
+   check's `edge` line. Left, every step in [PHASE4_SETUP](PHASE4_SETUP.md):
+   the cache rule, the purge's token, Turnstile's widget, and the baseline
+   on the server. The limits stay the one process's until traffic says what
+   to tune them to.
+5. **The design system and the panels, in Next.js** (issue #10; one to two
+   weeks; Sobhan). **Closed** on its conditions (D104). Tokens that start from the site's palette and evolve,
+   with `tests/test_palette.py`'s contrast checks; the operator and seller
+   panels brought into it; Playwright end-to-end on the key routes, in CI.
+   **Built** (this repository's pull request #22): the system written down
+   ([DESIGN_SYSTEM](DESIGN_SYSTEM.md)) and every component held to its
+   tokens; the operator's panel at `/admin` -- the inbox, the review queue,
+   the listings reports took down, the corpus served -- where it was the
+   inbox alone; the key routes and the seller listings walked in a browser
+   in CI's `e2e` job. Nothing is left in the owner's accounts: the phase
+   closes on its merge.
+6. **The site in its own image, Vercel retired** (issue #8; about a week;
+   Sobhan, reviewed by the owner). **Closed** on 2026-11-07 by the owner's
+   choice (D105), the site still on Vercel, its steps carried to #12. The
+   site's standalone build beside the API
+   behind nginx, through Cloudflare, every suite run against the same code.
+   Reopens D64 for the site. **Built** (this repository's pull request #23):
+   the image and its place behind nginx, phase 1's; both images walked in a
+   browser before either is pushed, every key route and the seller
+   listings; the read after each deploy failing unless Cloudflare served the
+   environment and Vercel did not; the repository's side of the retirement
+   in a draft pull request, `phase6-vercel-gone`, to merge once the project
+   is deleted. Left, every step in [PHASE6_SETUP](PHASE6_SETUP.md): the site
+   served from the server, a week of it, and the Vercel project deleted by
+   its holder.
+7. **Observability, scale, and the D56 review** (issue #9; about two weeks;
+   both). **Closed** on 2026-11-07 by the owner's choice (D106), its steps
+   carried to #12; D56 kept (D107) and no Kubernetes (D108) on 2026-11-10.
+   OpenTelemetry to Grafana, dashboards and SLOs, the full alert
+   catalogue; k6 at ten times the target; D56's three conditions measured,
+   and then a written decision on Go for the collector, on any boundary
+   inside the decision core, and on Kubernetes — whether one VPS still holds
+   ten times the target — each its own D-entry. **Built** (this repository's
+   pull request #25): `/metrics` and Alloy writing it to Grafana Cloud; the
+   SLOs and the whole alert catalogue ([SLO](SLO.md)), the new alerts tested
+   in CI; the dashboard; a hundred users held in the sandbox; the hot path
+   timed and its largest part of Nurbala's own made a tenth of its cost; D56's
+   stages measured, none a bottleneck ([D56_REVIEW](D56_REVIEW.md)). Left,
+   every step in [PHASE7_SETUP](PHASE7_SETUP.md): the stack, the collector
+   on the server, the dashboard and the alerts loaded, the hundred users on
+   the server, and D56's first two conditions from the owner's data.
+
+## The parser — open, recorded
+
+1. **The ranked path's red lines — blocked by a real estimator** (D43, D66).
+   `_passes` in `nurbala/ranking.py` has no rule for `manual` or `repaint` and
+   lets an unknown through all four; the evidence path judges all four and
+   holds an unknown apart (`webapp/api/constraints.py`). Measured on
+   SYNTHETIC and left as it is: its rows carry none of the fields the
+   evidence rules read, and swapping `_passes` alone sends an unknown into
+   budget and odometer relaxation and an empty shortlist (D66). It reopens
+   when all three hold: an estimator clears the acceptance gate on a real
+   corpus; the rows real ranking scores carry the evidence the four rules
+   read; and the measurement is run again — met, broken and unknown, the
+   shortlist, the relaxation ladder, and the comparison with price-sort. No
+   commit makes the ranked path evidence-aware before then.
+
+2. **The ranked path's province — blocked with the first** (D43, D82). A
+   query that names a province is a constraint on the evidence path
+   (`webapp/api/constraints.py`). `_passes` has no rule for it, because an
+   appraisal `Row` carries no province, so wherever the ranking is served a
+   spec that names one is not narrowed. Today that is the SYNTHETIC corpus
+   alone, where the intent panel lists «استان» as understood and the
+   shortlist is the one without it. It is left as it is, as the red lines
+   are, and pinned: `tests/test_ranking.py` turns red the day a `Row`
+   carries a province or `_passes` reads one, and `tests/test_api_contract.py`
+   section 18 the day a published corpus is ranked. It reopens with the
+   first item: an estimator clears the gate on a real corpus, the rows
+   ranking scores carry a province, and what an unknown province does there
+   — held apart, as on the evidence path, or let through — is measured and
+   decided before it is written.
+
+3. **Reading the place a buyer writes — what is not covered** (D82). The
+   reader takes a full province name or a province's capital (below), with
+   a locative («در», «توی», «ساکن», «استان») or without, and declines what
+   is not a place the car should be in: a negation before or after the name
+   («غیر از تهران», «تهران نباشه»), a nearness («نزدیک», «اطراف»), a plate
+   («پلاک»), «خراسان» or «آذربایجان» alone, which begin several names, and
+   «خلیج فارس», which holds one. What it declines stays under «نفهمیدیم».
+   It was built and checked on constructed phrasings: no log of what buyers
+   write exists, so how they write a place is not measured. Known, and left:
+   - A province's name inside a longer name that is not a place is read as
+     the province, with the assumption shown: «یزد خودرو», «گیلان خودرو»; so
+     is a capital's since 2026-11-25. «خلیج فارس» is not (D83), and since
+     2026-11-25, the owner's choice on a measurement (K2, D130), neither are the
+     companies' names the owner chose: «کرمان موتور», «کرمان خودرو», and
+     Iran Khodro with four of its plants', «ایران خودرو تبریز», «… مازندران»,
+     «… کرمانشاه» and «… خراسان», written with a space or as one word. Each
+     is declined whole and listed under «نفهمیدیم»: of 12 such names 12 read
+     no province where 2 did, and of 4 beside a place 4 read the place alone
+     where none did; none of the suites' 1,296 queries changed. Left: a
+     place before «موتور» or «خودرو» that are no company's reads no province
+     («پراید کرمان موتور سالم», Kerman and an engine in good order), pinned
+     by a test; and the names not chosen read as their provinces, as the
+     first sentence says. «خلیجفارس» with no space is not matched at all,
+     and «خلیجِ فارس» typed with a kasra is read as the province, since a
+     diacritic is not stripped.
+   - A province's capital is read as its province since 2026-11-25, the
+     owner's choice on a measurement (P1, D128): the eighteen whose name is not
+     their province's, `OTHER_CAPITALS`, the table the listing parser reads
+     (D93), read wherever a province's name is read and declined wherever
+     one is. The page always says which province it took a capital for
+     («مشهد» را استان خراسان رضوی گرفتیم), after a locative too, where a
+     province's own name says nothing. Measured before it was built, the
+     predictions locked, every one held: after «در», 20 of their 20
+     spellings are read; with nothing before them, 6 of 6; two joined by
+     «یا», 2 of 2; after a negation, a nearness or a plate, 6 of 6 are
+     declined; and none of 5 words that only hold a capital's letters
+     («مشهدی», «درشت») is read. Of the 1,253 queries the suites handed the
+     parser, 96 name a capital, and the provinces changed on 69 of them and
+     on no other. Known, and left, pinned by a test: a distance from a
+     capital is read as its province («پراید تا ۵۰ کیلومتر فاصله از کرج» as
+     Alborz), as a distance from a province's own name is.
+   - Any other city is not read (D74): «کاشان», «دزفول», «بندر انزلی». In a
+     clause that names a model a city was dropped without a word, because
+     such a clause is taken as understood whole: of 350 phrasings of 35
+     cities, 10 were listed under «نفهمیدیم» and 340 dropped (D83). A cue
+     the reader already knows («در», «توی», «ساکن», «اطراف», «نزدیک به»,
+     «غیر از», «پلاک» …) is now listed with the one or two words after it,
+     past «شهر» and «استان»: «در کاشان», «ساکن در شهر بندر انزلی», and
+     «پلاک ملی در کاشان» as two, «پلاک ملی» and «در کاشان». So is one after
+     a budget's amount, which the budget clause used to take whole (item 4).
+     Nothing is read from it; the page says the city was seen and not used,
+     and the province panel and the ranked path are as they were. On the
+     prototype it showed the city in 220 of the 350 phrasings, before a
+     capital was read. Known, and left, each pinned by a test so that it
+     changes on purpose: a city no cue stands before («پراید کاشان»); a
+     second one after « و » or «یا», where «یا» is itself taken as the
+     second word of «در کاشان یا»; and «نه» and «بدون», which the reader
+     knows and this does not, so «پراید نه کاشان» is still dropped, where
+     «پراید نه مشهد» lists «نه مشهد». And any word after a cue that is no
+     place is listed all the same, unless it is one of the three the
+     stoplist holds: «حد», «حال», «بودجه».
+   - «تهرانپارس», «پارس‌آباد» and «شاهین‌شهر» add no model since 2026-11-19,
+     when a model's name became a word of its own (item 4, D112), and
+     «شهریار» sets no commute use since 2026-11-20, when a cue became one too
+     (item 4, D118). After a cue «تهرانپارس» still lists «در تهران», the part
+     before the alias, which reads as a province: the place reader blanks a
+     model's name wherever it stands. It was so before D82.
+
+4. **What the parser drops without a word** (D83). Three ways, found while
+   the cities were measured and tried on the real parser. The owner asked
+   for all three to be measured before any was touched, with the predictions
+   written beforehand, and each is changed only where the measurement showed
+   the change clean:
+   - A distance cap with no «کارکرد» before it («۲۰۶ زیر ۱۰۰ هزار کیلومتر»)
+     was neither read nor listed. It is read now, in four shapes: a cap word,
+     a figure and a distance word («زیر ۱۰۰ هزار کیلومتر»); the figure first
+     («۱۰۰ هزار کیلومتر یا کمتر»); the distance word first («کیلومتر زیر ۱۰۰
+     هزار»); and «زیر ۱۰۰k». «حداکثر» joins the «کارکرد» form. Of 20 caps
+     written for it 19 are read, none wrong, and none of the 12 phrases that
+     hold a distance and are no odometer, nor of the 8 that give a figure and
+     no cap. With neither «هزار» nor «کارکرد» before the figure, it is a cap
+     only from 10000 on: «تا ۱۰۰۰ کیلومتر دورتر» is a distance to travel and
+     «وانت تا ۱۵۰۰ کیلو» a weight. Known, and left, each pinned by a test so
+     that it changes on purpose, each read by nothing and, in a clause that
+     names a model, listed by nothing either: a bare figure («پراید ۵۰ هزار
+     کیلومتر»); a cap from 1000 to 9999 with no «هزار» and no «کارکرد»
+     before it, so «تا ۵۰۰۰ کیلومتر کارکرد» too; «بیشتر از ۵۰ هزار کیلومتر
+     نباشه»; and «کیلومتری» («زیر ۱۰۰ هزار کیلومتری»).
+   - The budget clause takes everything after its amount up to the next
+     «،», so a word after the amount went with it, and
+     «پراید تا ۳۰۰ میلیون در مشهد» lost the city. The clause is still taken
+     whole, and the budget and the rest of the spec are as they were; what
+     stands after the amount is now read as one more clause by the rule of
+     item 3, for a cue and no more, cut the way the rest of the query is
+     (a year clause taken out, what was acted on blanked). Of 35 cities
+     written after a budget, 35 are listed (a capital is read as its province
+     instead since 2026-11-25, item 3); none of the 171 queries the
+     suites and the measurement hold changes; a colour, a filler, a trim
+     or a unit word after the amount lists nothing, as before. Known, and
+     left, each pinned by a test so that it changes on purpose: what stands
+     between the cue and the amount («قیمت در کاشان ۳۰۰ میلیون») is still
+     taken with the clause and dropped; and a second budget in the same
+     clause lends its «تا» to the place before it, as «یا» does.
+   - A model's number inside an amount or a year added a model nobody wrote:
+     «دنا تا ۱۳۱۰ میلیون» added `pride`, «تیبا مدل ۱۴۰۵» added `405`. A number
+     is read now only where it stands alone: in the query less its amounts
+     of money, and not beside another digit. Of 2901 budgets «تیبا تا N
+     میلیون» 54 added a model, and of 26 years «تیبا مدل Y» 1; none does.
+     The 45 uses of a number as a model written for the measurement are all
+     read, the 18 amounts and years that hold one give the models written,
+     and none of the suites' 51 queries, nor of 120 ordinary sentences,
+     changes. Known, and left, each pinned by a test so that it changes on
+     purpose: a number after «و» that follows a scale word is the amount's
+     («تا ۳۰۰ میلیون و ۲۰۶»), as it was for the budget; and a name is matched
+     as ever, so «پژو۲۰۶۹» and «پژو 206 میلیون» still read 206.
+   - A cue or a model alias was matched inside a longer word: «محدوده» set a
+     flexible budget, «بارفروش» a cargo use, «پارس‌آباد» the model `pars`.
+     Measured, not changed, and left to the owner, since which letters may
+     stand beside a word is a choice about Persian and not a measurement.
+     For the cues it changed on 2026-11-20 (D118), the owner's choice on two
+     measurements, the predictions locked first each time: a cue is a word
+     of its own by the model names' rule, with the adverb's «ا» and the
+     spoken copula also allowed after it; «کار », written with a trailing
+     space, takes no ending; and «تاکسیرانی», «بارکش», «باربر», «سودآور» and
+     «پرسود» are cues of their own. On a fresh set: 9 of 11 words that hold
+     a cue and are no use of it cleared, where the old rule cleared 4, and
+     10 of 10 true forms and 10 of 10 plain cues read as before; none of the
+     suites' 1,107 queries reads differently. «پراید آبی رنگ», a blue Pride,
+     is no longer the red line «بی رنگ». Left: «بارها» and «شهریه», an ending
+     each; «این بار», a cue that is a word of another meaning; and «کم
+     مصرفترین», a cue glued to «ترین».
+     For a model's name it changed on 2026-11-19 (D112), when run17 showed what
+     the old rule did to the site: three Suzuki Grand Vitaras read as IKCO
+     Taras («تارا» inside «ویتارا») and two Renault Pars Tondars as Peugeot
+     Parses, the Tara page's highest price a Vitara's 7.575 billion toman. The
+     owner chose, on two measurements, a name as a word of its own in both
+     readers (`nurbala.ingest.models.names`): no letter before it but a «و» typed
+     on; none after it but an ending Persian puts on a noun («ی», «م», «ش»,
+     «مو», «ها» …, and the spoken copula «ه» and «ست» since 2026-11-20, the
+     owner's choice, D117); and not before «تندر», «شهر» or «آباد», nor after «تهران»
+     or «تندر» (that last the same night, D114, measured: 7 of 7 titles and 3
+     of 3 queries with the words the other way round, «تندر پارس رنو», where
+     the rule had none). Made titles: 8 of 8 Vitaras, 4 of 5 Pars Tondars, 5 of
+     5 with «تهرانپارس», 5 of 5 with a place in two words, where the old rule
+     was right on none, and 29 of 29 ordinary titles as before; 27 of 27 true
+     forms with an ending or a «و» kept, and 9 of 10 words that hold a name and
+     are none cleared («پارسال», «پارسیان», «پارسا», «سمندر»). Left: «پارسی» is
+     Pars, «ی» being an ending, and «پارسه» and «شاهینه» are models since the
+     copula, as they were before the rule; and run17, a published file, keeps
+     its five misread rows until a later corpus is promoted.
+     On 69 words that hold a cue or an alias and are no use of it, and 33
+     true forms that carry a suffix: no letter before it clears 30 of the
+     69 and loses none of the 33, but stops reading a name with a prefix
+     typed on, «وتیبا»; no letter on either side clears 63 and loses 16 of
+     the 33; the same with a list of suffixes, written by hand for it,
+     clears 58 and loses 2. On 2026-10-18 the owner chose to leave all three
+     (D84).
+
+   Next: each case left in items 3 and 4 is a candidate round of its own,
+   and none is queued; the owner picks one, or none.
+
+5. **The budget floor — what is read, and what is left.** A floor is a
+   cue («از» or «بالای», and not the end of a word), an amount of money, and
+   «به بالا», with nothing between them. A soft word may stand before the
+   amount («حدود», «تقریبا»), and after it the unit that «۱ میلیارد و ۲۰۰
+   میلیون» leaves and a currency word. A floor and a year are also written
+   together («از ۲۰۰ میلیون مدل ۹۸ به بالا»), and then the only «به بالا» is
+   the year clause's: the floor is read there too, and the year clause as it
+   was. A figure with no scale word is not money, so «از ۳۰۰ به بالا» sets
+   no floor and is listed under «نفهمیدیم». A floor's amount is not also the
+   ceiling: the budget cues and the lone amount read the query with the
+   floor's phrase blanked out, so a floor alone has no ceiling and assumes
+   nothing. Two changes, each measured before it was made, in two commits;
+   88 rows of `tests/test_ranking.py` pin what is read and what is left, and
+   the panel prints what is read under «کف بودجه». They answer two faults
+   found while the third change of item 4 was tested, and older than all
+   three:
+   - The text between «از» or «بالای» and the first «به بالا» went to
+     `parse_amount`, which takes a bare number for millions. «از» was matched
+     at the end of a word («شیراز», «اهواز», «نیاز») and as the word of «غیر
+     از», and «به بالا» is also the tail of a year clause, so «پراید از مدل
+     ۹۸ به بالا» set a floor of 98,000,000 and «پراید ساکن شیراز مدل ۱۴۰۱ به
+     بالا» one of 1,401,000,000. Of 35 such phrases, five years after seven
+     lead-ins, 35 set a floor; none does now. With words between a «از» and
+     an amount, the amount that was the budget became the floor: of 128
+     phrases written to show it, 128 set a floor, 96 the budget's amount and
+     32 an odometer's «۱۰۰ هزار»; none does now. On run16, «پراید از مدل
+     ۱۴۰۱ به بالا» matched none of the 53 Pride listings and matches 1, as
+     «پراید مدل ۱۴۰۱ به بالا» does.
+   - A floor was read as a ceiling too. With no cue clause the first amount
+     of money is taken for the ceiling, with the assumption «عدد قیمت را
+     سقف بودجه فرض کردیم» printed, and a floor's amount was that amount: of
+     144 phrasings of a floor, six forms and six amounts, with no model and
+     with three, 144 had it for both and 96 printed the assumption; none
+     does now. On run16, «پراید از ۴۰۰ میلیون به بالا» matched none of the
+     53 and matches 47 (3 have no price, 3 are below it).
+
+   Of the 16378 queries written for the checks of the last three changes,
+   162 differ from the parser before these two, each holding «به بالا» and
+   each in the floor alone; none of the 171 queries the suites and the
+   measurement hold changes. On 16378, 1553, 572 and 169 queries of the
+   measurements and 28923 generated ones, a separate copy of the rule, kept
+   outside the repository, returns what the code returns.
+
+   Known, and left, each pinned by a test so that it changes on purpose.
+   The old rule took whatever stood between the cue and «به بالا», and read
+   some floors right by accident; the tied rule does not. Of 572 phrases
+   written for the last measurement the floor changes on 272: on 128 it was
+   the budget or an odometer's figure and is none now, and on 144 it was
+   right and is no longer read: a word between the cue and the amount
+   («از قیمت ۲۰۰ میلیون به بالا», and «بودجه», «مبلغ», «حدودا»; 96); the
+   «از» that ends a word («شیراز ۲۰۰ میلیون به بالا»; 24); and the lower end
+   of a range with a year clause («از ۲۰۰ تا ۴۰۰ میلیون مدل ۹۸ به بالا»;
+   24). In the first two the amount that was the floor is the ceiling now,
+   with the assumption printed where no cue clause names it: the meaning
+   reversed. In the range the upper end is the ceiling, as it was. The old
+   rule had paired 120 of the 144 with a wrong ceiling as well.
+
+   Measured, not changed, and left. «بالای ۴۰۰ میلیون», without «به بالا»,
+   sets no floor, and its amount is taken for the ceiling, with the
+   assumption printed: the meaning reversed when a floor is meant. Of 456
+   phrasings written for the measurement, 144 mean a floor («بالای X»,
+   «بالای X باشه», «بالای X، سفید», and three with another requirement
+   after it) and 312 a ceiling (thirteen forms of a negation: «بالای X
+   نباشه», «نشه», «نره», «نیست», «نمی‌خوام» and the rest). Read as a ceiling
+   it is right on 312. Read as a floor wherever it stands, it is right on
+   144; a floor except where a negation the province reader already knows
+   stands beside it, on 264; a floor only before a list of positive words,
+   on 360. No rule reads both kinds right, and the owner chose to leave it
+   as it is.
+
+   Other words for a floor — built in part. «حداقل X», «حداقل قیمت X» and the
+   suffix «X و بالاتر», «X و بیشتر», «X یا بیشتر» are a floor (`_FLOOR_L`,
+   `_FLOOR_T`), tried after the two floors above; a negation right after the
+   phrase (thirteen words) leaves it to the ceiling rules. Before, none was:
+   of 192 phrasings of eight forms (six amounts, with no model and with three)
+   all 192 had the amount for the ceiling, 168 with the note printed and the
+   24 written «حداقل بودجه X» with nothing said, as were 12 of 12 written
+   «حداقل قیمت X». Measured before it was built, on 1736 inputs and ten rule
+   sets: of 954 phrasings with a meant reading it repairs 330 and breaks none
+   that was right in the sets that hold its words; the 607 queries the
+   suites hand the parser, 56 phrasings with a figure that is not money and
+   119 ordinary sentences are read as before. On run16 «پراید حداقل ۴۰۰
+   میلیون» matches 47 of the 53 Pride listings where it matched 3. Left, each
+   pinned by a test so that it changes on purpose:
+   - «حداقل بودجه X» is a ceiling, as it was: the «بودجه» cue takes the
+     amount. It may say what the buyer has to spend and not the price asked,
+     which is a rule about Persian and the owner's. Reading it too would
+     change 66 more of the 954, the ones written to mean a floor, and break
+     none; whether buyers mean a floor by it is the question.
+   - «بیشتر از X», «بیش از X» and «بالاتر از X» are ceilings, as they were. They
+     are the ambiguity of «بالای X». Four rules that read them were measured;
+     they break 96, 144, 240 and 324 right readings of negated ceilings, and a
+     guard that looks after the phrase sees none of a negation before it
+     («نباید بیشتر از ۴۰۰ میلیون باشه»: 0 of 108 kept as a ceiling by the three
+     without a whitelist, 36 of 108 by the one with it). The existing year
+     form reads «بیشتر از X مدل Y به بالا» as a floor, through its bare «از».
+   - «حداقل ۴۰۰ میلیون پول دارم», what the buyer has, is a floor (12 of 12).
+     On run16 that shows 47 listings where the ceiling showed 3; that is a
+     result of this corpus's prices, 66 of 69 priced listings being at or
+     above 400 million, and it reverses on a corpus of cheap cars.
+   - A negation outside the thirteen is not seen (0 of 36 made outside the
+     list kept as a ceiling), and a number glued to a word, «پراید۴۰۰ میلیون
+     و بالاتر», is not read.
+
+   A ceiling read as a floor before a year clause — built. «پراید کمتر از ۴۰۰
+   میلیون مدل ۹۸ به بالا» was a floor of 400 million and no ceiling, and nothing
+   listed, because `_CUE` is the bare «از», which is the tail of «کمتر از»:
+   288 of 288 made phrasings (six comparatives, six amounts, two years, four
+   contexts). A floor whose cue a comparative stands right before («کمتر»,
+   «پایین‌تر», «ارزان‌تر», «ارزون‌تر») is refused, and the ceiling rules read
+   the query as they do for «زیر»: all 288 are a ceiling of the amount with the
+   year clause as it was. 0 of the 1,104 other made phrasings change (the plain
+   floor with a year clause, «بیشتر از», «بالاتر از», «بیش از», «بالای X به
+   بالا», the ceilings that were right, a comparative with no year clause), and
+   of 25 ordinary sentences one does, the same fault. Left: «بیشتر از» and
+   «بالاتر از» still read the floor (D84); two floors in one query, and a
+   floor by word beside one by cue, are not pinned.
+
+   A bare «X به بالا» — built (2026-11-18, the owner's call; D111). «پراید ۴۰۰
+   میلیون به بالا», with no «از» or «بالای» before the amount, set no floor,
+   and the amount was taken for the ceiling with the assumption printed: the
+   meaning reversed, on 120 of 120 made phrasings of five forms («X به بالا»,
+   «X تومان به بالا», «حدود X به بالا», «X به‌بالا», «X به بالاتر»; six
+   amounts, four contexts). It is a floor now (`_FLOOR_BARE`), tried after
+   the floors above: 120 of 120 with nothing printed, and 6 of 6 with a year
+   clause after it. A negation right after it leaves it to the ceiling rules,
+   as for the other floors (24 of 24). The predictions were written before
+   the measurement, and held but for one count: the controls were 132, not
+   164. None of the 132 phrasings that had to stay as they were changes, and
+   of the 818 queries the suites hand the parser the 6 rows that pinned it as
+   left change, each to the floor.
+
+   Found by hand after the measurement, and read as they were: a ceiling's cue
+   right before the amount, «تا», «زیر», «حداکثر», or a comparative with or
+   without «از». The rule as measured read «تا ۴۰۰ میلیون به بالا نمی‌تونم»,
+   whose negation is in no list, as a floor, and «کمتر از ۴۰۰ میلیون به بالا»
+   too: the guard it meant for the comparative looked right before the
+   amount, where «از» stands. The hazard the round before named, «تا ۴۰۰
+   میلیون به بالا نره», is a ceiling after the 13 negations the parser holds
+   and after 5 outside them. Of 122,768 queries composed of parts after the
+   measurement (eight leads, seven years, 40 budget forms, four separators,
+   eleven tails), the 19,240 that change each hold an amount of money with
+   «به بالا» or «به بالاتر» right after it. Left, each pinned by a test: a
+   negation outside the list («۴۰۰ میلیون به بالا نمی‌تونم» is a floor); a
+   figure glued to a word («پراید۴۰۰ میلیون به بالا» is not read); and two
+   floors in one query, where the one with a cue is read and the other
+   amount is taken for the ceiling.
+
+   Ranges — built (2026-11-18, the owner's call, measured in the round of the
+   bare form; D111). «بین ۳۰۰ تا ۴۰۰ میلیون» read no floor: the upper end was the
+   ceiling and the lower end was dropped, or the first amount was taken for
+   the ceiling with the assumption printed, which after «بین X و Y» and «X الی
+   Y» was the lower end where it had a scale word. Right on 0 of 136 made
+   phrasings of six forms (six pairs, four contexts). Both ends are read now
+   (`_RANGE`, before the floors), on 120 of the 136: «بین X تا Y», «از X تا
+   Y», «بین X و Y», «X الی Y», «X-Y», and «X تا Y» where X has its scale word.
+   A lower end with no scale word takes the upper's, or a million below a
+   billion, so that the upper is above it and no more than ten times it. Left
+   as they were, by the owner's choice on the measurement: the 16 «X تا Y»
+   with neither «بین» nor «از» and no scale word on X, since «پژو ۲۰۶ تا ۴۰۰
+   میلیون» and «تیبا ۱۴۰۰ تا ۲ میلیارد» are written the same way — since
+   2026-11-22 an X with a decimal part is let through, a model's number and a
+   year having none, unless it stands right after «موتور» or «حجم» (G3, the
+   owner's choice on a measurement, D123; item 6) or, since E2 (D125),
+   «پیشرانه», «توربو», «سی سی» or «cc», and so is a whole X that
+   is neither, as far as its digits say (W3, D124, «A range's whole lower
+   end» below); and a range written upside down, «بین ۴۰۰ تا ۳۰۰ میلیون»,
+   the ceiling of 300 million it was (8 of 8). The predictions held but for
+   two: the controls' count, and
+   the upside-down range for the first candidate, which read «بین ۱.۵ تا ۱
+   میلیارد» as a floor of 1.5 million on 4 phrasings. The ten-times bound was
+   added before the owner was asked, and the candidate put to them holds it.
+   None of the 132 controls changes, and of the queries the suites hand the
+   parser, the 2 rows that pinned a range as left change, each to both ends.
+
+   Found by hand after the measurement, and read as they were: a range that a
+   ceiling's cue stands right before («حداکثر ۳۰۰ میلیون تا ۴۰۰ میلیون») or a
+   negation follows at once; and, with neither «بین» nor «از», a dash with a
+   space beside it («پژو ۲۰۶ - ۴۰۰ میلیون», read as measured as a floor of
+   206 million) and a lower figure that is a model's number («پژو ۲۰۶-۴۰۰
+   میلیون», «پراید ۱۳۱ الی ۴۰۰ میلیون»). Of the 122,768 composed queries,
+   27,648 change beyond the bare form, and each holds two figures joined by
+   «تا», «الی», a dash or «و», the second an amount of money. A phrase after
+   « و » that the range's clause used to take with it is listed now, as after
+   a floor. Left, each pinned by a test: a lower end written «۱ میلیارد و ۲۰۰
+   میلیون»; a year against a price with a bare dash («تیبا ۱۴۰۰-۲ میلیارد» is
+   a range from 1.4 billion); «از» and a figure with no «مدل» («تیبا از ۹۵ تا
+   ۴۰۰ میلیون» is a range from 95 million); and a figure glued to a word.
+
+   A range's whole lower end — built (2026-11-22, the owner's call on a
+   measurement; D124). With neither «بین» nor «از» and no scale word, «۵۰۰ تا ۸۰۰
+   میلیون» was a ceiling of 800 million, the 500 dropped: D111's guard held
+   back every whole X, and read 0 of 20 made ranges (five pairs, four
+   shapes). It holds back now a whole X that may be a year -- two digits
+   from 60 to 99, four from 1300 to 1499 or from 1950 to 2030, or one right
+   after «سال» -- or a model's number: of three or four digits, one that is
+   not a multiple of 50, a price a buyer names being round («پراید ۱۴۱»,
+   «پژو ۳۰۱»). What it lets through, the range rule judges as it judges the
+   X of «الی»: the table's model numbers and a year after «مدل» are refused,
+   and the ten-times bound holds. Measured first, the predictions locked,
+   every one held: 20 of 20 made ranges are read; 14 of 16 controls as
+   before, where letting every whole X through read 6 and the year guard
+   alone 11; and of the 1,184 queries the suites hand the parser, the four
+   rows that pinned it changed, each to both ends. A model's number that is
+   round or of one digit was read as the lower end («ام وی ام ۵۵۰ تا ۹۰۰
+   میلیون» from 550 million, «تیگو ۸ تا ۹ میلیارد» from 8 billion); measured
+   the same day, the owner's call, it is held back since then where the
+   owner's list gives it to the name right before it (M3, D126): «تیگو» 5, 7, 8;
+   «آریزو» 5, 6; «مزدا» 2, 3, 6; «ام وی ام» 110, 315, 530, 550; and since
+   2026-11-25, the owner's choice on a second measurement (D127), «هایما» 7, 8 and
+   «اس» 3, 5, 7, a series word between a make and its number («جک اس ۵»). The
+   list makes no model a query names; of 7 model numbers made for it 6 are a
+   ceiling alone, and of 7 prices' ranges after a word 6 are read as before;
+   with the two names, 6 of 6 more, and 3 of 5 more ranges. Left, each pinned
+   by a test: a model's number after a name the list does not hold is the
+   lower end; a listed number meant as a price is held back («مزدا ۲ تا ۳
+   میلیارد», «هایما ۷ تا ۸ میلیارد», «اس ۵ تا ۶ میلیارد»); and a lower end that is
+   not round, or is also a year, is held back as before, a ceiling alone
+   («۳۸۰ تا ۴۲۰ میلیون», «۱۴۰۰ تا ۱۸۰۰ میلیون», «۲۰۰۰ تا ۲۵۰۰ میلیون», «۷۰ تا
+   ۹۰ میلیارد»).
+
+   A negated floor — built (2026-10-30). «پراید از ۴۰۰ میلیون به بالا نباشه»
+   was read as a floor of 400 million with no ceiling: the meaning reversed,
+   on 312 of 312 made phrasings (thirteen negations, six amounts, four
+   contexts) and 96 of 96 with «بالای». A rule about Persian, which the owner
+   took: the negations `_floor_by_word` already refuses after its phrase are
+   refused after the «به بالا» of «از X» and «بالای X» too, and the query
+   reads as a ceiling with the assumption printed, on 312 of 312 and 96 of 96;
+   0 of the 1,609 other made phrasings change (a positive tail, three
+   negations outside the list, the negation after a year clause, and the sets
+   of the earlier rounds). Left, each pinned by a test: a negation outside the
+   list («نمی‌رسه», «نباید باشه»), a word between the phrase and the negation,
+   and a negation after a year clause («از X مدل ۹۸ به بالا نباشه»), where it
+   may be the year's.
+
+   Next: none of the floor's topics is left for a round of its own. What is
+   left of each is pinned by a test and named above. The phrasings of the
+   earlier rounds, this one's among them, were written outside the
+   repository; the forms and counts given here are enough to write them
+   again.
+
+6. **Decimal marks — what is read, and what is left.** «۱/۵ میلیارد» and
+   «۱٫۵ میلیارد» (U+066B) are read as 1.5 billion since 2026-10-29, and were
+   read as 5 billion (0 of 20 phrasings each, five amounts and four shapes;
+   «.» and «,» were 20 of 20, and are). The decimal part is one or two digits
+   after «/» or «٫» with no digit after them, inside an amount with a scale
+   word: «۱۱۱/۳۰۰ میلیون» is still 300 million and a date is no amount. «،»
+   is read as a decimal mark since 2026-11-22, the owner's choice on a
+   measurement (C2, D122): one or two digits on each side of it, and not right
+   after «مدل» or «سال», whose number is a year. Measured first, the
+   predictions locked, every one held: 20 of 20 true decimals, where today
+   read none, and 10 of 10 «،» that separate, as today; of the 1,145 queries
+   the suites hand the parser one changed, the row that pinned «۱،۵
+   میلیارد» as 5 billion. The five published corpora hold no «،» between
+   digits, so the listing parser needs no rule for it. Known, and left, each
+   pinned by a test:
+   - «۱۰/۱۲ میلیون», two numbers with a slash between and a scale word, is
+     10.12 million (read as a range it would be 10 to 12).
+   - «،» before three digits is not read: «۱،۵۰۰ میلیون» is 500 million.
+     Reading it as thousands too (C3) read all 20 measured right and one
+     separator of 10 wrong, «رانا پلاس ۹۹،۹۰۰ میلیون» as 99.9 billion; the
+     owner chose the decimal alone.
+   - A range whose lower end has a decimal and no scale word of its own was a
+     ceiling alone, with every decimal mark: «1.5 تا 2 میلیارد» was a ceiling
+     of 2 billion, the 1.5 dropped. Found by hand on 2026-11-22, while «،» was
+     built, it was measured the same day, the predictions locked first, every
+     one held, and the owner chose G3 (D123): D111's guard lets through an X with a
+     decimal part, unless right after «موتور» or «حجم». 20 of 20 made ranges
+     are read, where today read none; 10 of 10 controls as before, where
+     letting every decimal through read 8; and of the suites' 1,171 queries
+     the two rows that pinned it changed. An engine written with another
+     word was read as the lower end, «سی سی ۱.۶ تا ۲ میلیارد» and «توربو ۱.۷
+     تا ۲ میلیارد» from 1.6 and 1.7 billion; measured the same day, the
+     owner's call, «پیشرانه», «توربو», «سی سی» and «cc» are words before an
+     engine's size too since then, the last two not right after a number,
+     which has said the size already (E2, D125): 9 of 10 made engines are a ceiling
+     alone, where today read none, and 4 of 6 prices' ranges after such a
+     phrase are read as before. «پژو ۲۰۷ سی سی ۱.۶ تا ۲ میلیارد» was a range
+     from 1.6 billion, the model's number before «سی سی» read as a size said;
+     since M3 (D126) the same day, one of the table's model numbers before «سی سی»
+     or «cc» is no size said (item 5, «A range's whole lower end»). Left:
+     «دنا توربو ۱.۵ تا ۲ میلیارد» and «تارا توربو ۲ تا ۳ میلیارد» a ceiling
+     alone. «X تا Y» with a
+     whole X, D111's guard's cost, was measured next, the owner's call, and
+     is read since the same day where X is no year and, of three or four
+     digits, round (W3, D124; item 5, «A range's whole lower end»).
+
+## The product gaps
+
+1. **Data.**
+   - Divar: a first live run of `DivarCarAdapter`. Review Divar's terms and
+     robots directives for the car category first, and record the finding
+     whatever it says. Then probe: `scripts/page_probe.py` fetches up to five
+     public pages under the same robots gate and pause, keeps them on his
+     machine, and prints a skeleton that can be sent back with no digit and,
+     with `--no-text`, no text in it. That was done on 2026-10-26 for
+     `/s/tehran/car`; the `light` slug the adapter held answered 404, and is
+     gone from its table. robots.txt was unchanged (92 bytes, four rules) and
+     the page is server-rendered, so no browser is needed: the 24 listings are
+     in one JSON-LD list and in the cards. The extraction is written from that
+     (`nurbala/ingest/divar_page.py`) and has read the saved page once, by
+     `first_run.py --page <the saved file>`, which prints the inventory and, in
+     counts, what the parser had to assume. That first read (24 of 24 listings):
+     `IRR` and `KMT` on all 24; 22 prices equal to the card's toman figure (the
+     node's number is rials), 2 with no displayed price to confirm them; the damage field
+     holds four values (intact 18, some-scratches 3, some-paint 2, half-paint 1)
+     and is now the body condition; make and model filled on 14, because the
+     table is domestic only; three prices under the 10M floor, which the
+     eligibility gate did not refuse until now; three years on which the node
+     and the title disagree and one odometer on which the node and the card do.
+     Still to read: those four (the report lists them as numbers), what the ten
+     listings outside the table are called (the report counts the brand and the
+     model), and `?page=2`, which has not been asked. Only then the run: one
+     city and a handful of pages; volume is not the point. `NURBALA_SELLER_SALT` must be set. Expect to be blocked; the adapter
+     stops and says so, and that is the design. Who: the owner. Closes when
+     the run's inventory is read and recorded, published or not.
+   - Bama: a larger corpus. The four published runs hold 73 to 77 listings
+     each, and no estimator has cleared the gate on any of them. The size and
+     the spread a run needs are written down before it is collected (D35:
+     acquisition and estimator do not change in the same run). Who: the
+     owner runs it; a session writes the plan, the predictions and the
+     promotion. Closes when a corpus is promoted and its D-entry says what
+     it can and cannot judge.
+   - Sheypoor and Khodro45: adapters, under the same rules — robots.txt read
+     in code, no evasion, no contact details, a business badge the only
+     source of a seller's type (D26). The owner probes first
+     (`scripts/page_probe.py --source sheypoor --origin … --url …`); the probe's
+     pages stay on his machine, and the adapter is built and tested offline
+     against them. Two commands a source: the probe on the site's own home
+     page and on the car list page he copies out of his browser's address bar
+     (the session cannot know either address, and does not ask a site for it),
+     then `page_probe.py --survey <the saved list page>`, whose whole output is
+     counts, shapes and short categories and can be sent as it is. If the list
+     is drawn in the browser and the page comes back empty, the same probe with
+     `--render browser`, with `--wait 8` where the rows arrive after the page
+     does (Khodro45's auction table is skeletons in the HTML). Sheypoor and
+     Khodro45 are both Next.js; the survey reads their data stream. Closes
+     when the adapter's suite runs offline and a first small live run has
+     been read. The suites run offline (2026-10-29: `nurbala/ingest/khodro45.py`
+     and `nurbala/ingest/sheypoor.py`, built against the owner's saved pages);
+     the live runs are next.
+   - `province` where the market is. run16, the corpus served, carries it
+     on all 73 rows: 42 stated, 31 by a city that shares its province's
+     name, where run14 had 76 of 77 and run13 34 of 74. Every line of run16
+     was read before it was published, and no district named like a
+     province stands behind any of its 42 stated rows (D80). The car page
+     and the lists — search's tables and compare's evidence rows — draw it,
+     with how it was read (D81). The search reads it (D82): «پراید در
+     تهران» is a constraint like the budget, so a car in another province
+     is left out, one with none is held apart and named, and the panel
+     lists «استان: تهران». On run16 that is 18 matches and none apart; on
+     run13, 3 matches and 31 cars apart; on run11, which holds no province,
+     no match and every Pride apart. The ranked path does not read it (the
+     parser, item 2).
+   - Longitudinal collection. Time-dependent and unrecoverable: a day not
+     collected is gone. A second discovery run is a new sample, not a
+     series: on run11's pin, 26 days later, 3 of its 76 listings were drawn
+     again (TEMPORAL_CONTRACT.md §10). Khodro45 is different, and the owner
+     runs it daily from 2026-10-30: its list is newest first and forty pages
+     read the newest quarter of it in order, so a first sighting can stand
+     for an arrival -- sixty pages from 2 November, the owner's choice after a
+     Saturday brought 287 new listings to a window of 492; §11 of the same document says what that supports and
+     what is measured first. The owner decided its three questions on
+     2026-10-30: the axis is our first sighting, `created_time` is read as an
+     audit only, and the series goes in `caro.corpus/1` as optional fields.
+     Who: the owner, on a schedule he sets. Closes when a series is
+     collected on one pin and its watch rounds are recorded.
+
+2. **An estimator that clears the gate on real data** (D43). Run the ladder
+   in `nurbala/appraisal.py` — `GlobalQuantiles`, `ComparableQuantiles`,
+   `LogLinearQuantiles`, and `PartialPoolingQuantiles` — against
+   `AcceptanceGate` on a larger real corpus, and report whichever wins; if it
+   is the baseline, ship the baseline and say why. Until one clears, nothing
+   is ranked on real data, and compare's gated branch stays unmeasurable:
+   when it becomes measurable, build the three-state fixture (vehicle,
+   assignment, `unknown`) and measure detail, compare alone, compare beside a
+   vehicle, and search. Who: a session, on a corpus the owner collected. The
+   gate is not edited after its output is seen (D35). Closes when the gate's
+   verdict on a real corpus is recorded, whatever it is. One collection can
+   also be asked the other question D55 names, with
+   `scripts/benchmark_within.py` (protocol `within_collection`, built
+   2026-10-30): its verdict is about that collection of one source alone, and
+   does not close this item.
+
+3. **Accident damage from listing photos.** Not built. When it is, its output
+   is recorded as inferred, not observed, and says «قابل تشخیص نیست» when it
+   cannot tell. Who: the owner chooses the model and where it runs; a
+   session measures it on photos he provides before anything is shown.
+   Closes when its accuracy and its refusals are measured and recorded.
+
+4. **Authenticator-based login.** Built and deployed (D89). The owner
+   chose O1 on 2026-10-30 ([ACCOUNTS_AND_PAYMENT](ACCOUNTS_AND_PAYMENT.md),
+   «The operator's login»): the admin view opens with `NURBALA_ADMIN_TOKEN` and,
+   where `NURBALA_ADMIN_TOTP_SECRET` is set, the six digits of an authenticator
+   app, each code accepted once (`webapp/api/totp.py`, RFC 6238; section 21
+   of the contract suite). With the token unset it does not open at all; with
+   the secret unset the token alone opens, as before; with a secret that is
+   not a key, nothing opens. Closes when the deploy holder has set the secret
+   and `/api/admin/status`, read from the outside, says its second factor is
+   on.
+
+5. **Deploying.** The Vercel project is in another account than the
+   owner's, and its holder deployed `main` from `Tecso-Dev/caro` on
+   2026-10-14 (D78). A push to `main` deploys: `1ebbf4a` was on the site
+   within about three minutes of its push on 2026-10-15 (D80), and
+   `4273047` was on the site when it was read on 2026-11-18 (D109). From
+   #30, CI pushed each green merge there itself and read the site after
+   it, by the owner's deploy key; the first was `7585632`, read on the site
+   about a minute after the push on 2026-11-19 (D110), and the last
+   `b9f9090`, #42's merge, on 2026-11-20. The owner chose on 2026-11-21 that
+   nothing is pushed to `Tecso-Dev/caro` any more (D119, [DELIVERY](DELIVERY.md)):
+   the site stays at `b9f9090` until the server serves it. Checked
+   there on 2026-10-25 (D84):
+   the contact page has its inbox off and links to the repository's Issues
+   (`NURBALA_INBOX=off`, D68), and the car page draws the province with how it
+   was read. The inbox is off because a function's disk keeps nothing; it
+   can be on only where something keeps what is written, which is a choice
+   for the owner and steps for the deploy holder.
+
+6. **Calibrate the confidence policy.** The bands are judgement. With real
+   data they should be revisited against observed decision quality and
+   relabelled — or kept, and described honestly as policy. Who: a session,
+   after item 2. Closes when the bands are measured against real decisions
+   or recorded as policy.
+
+## Operations
+
+1. **CI's warnings.** Every run carried three: Node 20 is deprecated for
+   `actions/checkout@v4` and `actions/setup-node@v4` in the web job and for
+   those and `actions/setup-python@v5` in the suites job, and the build warned
+   of a custom font at `webapp/web/app/layout.tsx` line 29. None failed a run.
+   The owner chose on 2026-10-30 to move the actions and to serve the fonts
+   from the site. Both are built, each in a commit of its own: the three
+   actions are on v7, their Node 24 releases (`ci.yml` says what their majors
+   changed and why none of it touches this workflow), and the fonts are files
+   of the site (`webapp/web/public/fonts`), so `next lint` reports nothing.
+   **Closed** on 2026-11-18: on `4273047`, #28's merge, every job of both
+   workflows on `main` -- `suites`, `web`, `e2e`, `postgres` and `images` --
+   was green and carried no warning, read from their annotations. The one
+   annotation was `reached`'s notice that no environment is named yet.
+2. **After every merge.** CI on `main`, its images read from the outside,
+   and the site where one runs `main`: `/about`'s counts, and the queries the
+   merge changed. What was read goes into the next D-entry. From 2026-11-19
+   to 2026-11-20 the images workflow's job `deliver` read Vercel's site after
+   each merge; since nothing is pushed to `Tecso-Dev/caro`, that site runs
+   `main` no more, and the job is gone (D119, [DELIVERY](DELIVERY.md)). The next
+   read of a site after a merge is the job `reached`'s, once
+   `NURBALA_STAGING_URL` names the server's staging.
+3. **The dependencies, every week.** `audit.yml`, the owner's choice of
+   2026-11-19 (D113): `npm audit` of the site's lockfile, red on an advisory
+   rated high or critical, and `pip-audit` of what the API's image installs,
+   red on any, since pip-audit gives no rating. It runs every Monday and by
+   hand, never on a push or a pull request, so an advisory stops no merge.
+   Read by hand on 2026-11-19 before it was built: nothing in what
+   the site serves or the API installs, and one moderate advisory in the lint
+   tools (minimatch, GHSA-g3hv-75wg-m249), moved past in the lockfile.
+4. **The Chromium install, three tries** (D115). On 2026-11-19 Ubuntu's
+   mirrors answered 503 for three minutes to the fonts Playwright installs
+   with Chromium, and CI's e2e job and the images job failed where a run a
+   minute later passed. Both steps now try the install up to three times, a
+   minute and then two apart, and still fail on the third failure; DP45 runs
+   each step's own lines with an install that fails.
+5. **Ubuntu 26.04** (D116). Every job of the three workflows runs on it
+   since 2026-11-20, the owner's choice: tried on a pull request, audit.yml
+   by hand, and merged once each passed; `deliver` and `reached` passed on it
+   at the first merge after.
+
+## The end
+
+The demo is the last item. `docs/DEMO_SCRIPT.md` was written for the
+submission and last changed on 2026-10-05; it describes the site as it was
+then, and its last screen names `github.com/Tecso-Dev/caro`, which the work
+is no longer pushed to. It is brought
+up to date with the site as it is, and every number it films is either
+re-derived on a clean clone or a committed transcript, as the script itself
+requires. Then it is recorded, and sent where the owner decides. The README
+is read once more against the tree, and the last round gets its D-entry.
+
+## Requests
+
+Items to add. Each one moves into a list above once it has been measured and
+decided.
+
+None now.
+
+## Deliberately not planned
+
+TCO / maintenance-cost estimates. No Iranian maintenance dataset exists, so
+every component would be an invented number wearing a confidence label — the
+exact fake precision this system exists to avoid. Corpus-derived reliability
+signals (engine-replacement rate per model, and similar) are the grounded
+substitute.

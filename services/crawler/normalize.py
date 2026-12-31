@@ -148,7 +148,7 @@ def from_bama(p: dict) -> dict:
         "colour": d.get("body_color"),
         "body_status": _lookup(BODY_STATUS, d.get("body_status")),
         "transmission": _lookup(TRANSMISSION, d.get("transmission")),
-        "city": (d.get("location") or "").split("/")[0].strip() or None,
+        "city": re.split(r"[/،]", d.get("location") or "")[0].strip() or None,
         "url": "https://bama.ir" + (d.get("url") or ""),
         "image": d.get("image"),
     }

@@ -3,7 +3,7 @@ package search
 import (
 	"testing"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 func testVocab() index.Vocab {

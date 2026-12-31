@@ -1,0 +1,108 @@
+RUN 3 — bama.ir, collected 2026-09-07
+==============================================================================
+Design frozen before collection. The gates are inputs, not outputs.
+
+  detail pages fetched   221
+  parsed                 221
+  depth arm              41
+  variation arm          214
+
+RUN 3 RESULT — the ladder, per model per arm
+==============================================================================
+
+  model   arm        fetch  unique  usable  eligible  variation   outcome
+  --------------------------------------------------------------------------
+  BMW 2seriesactivetoure depth          41       1       1         0       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  BMW 3seriessedan       depth          41       1       0         0       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Hyundai azera          depth          41       1       1         1       FAIL   INVALID_ACQUISITION
+        ⚠ 100% of listings are model year 1386 — the year coefficient would be fitted on almost no contrast
+        ⚠ 100% share one body condition (replaced_part) — the risk layer has nothing to discriminate on
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  MVM x22pro             depth          41       1       1         1       FAIL   INVALID_ACQUISITION
+        ⚠ 100% of listings are model year 1401 — the year coefficient would be fitted on almost no contrast
+        ⚠ 100% share one body condition (intact) — the risk layer has nothing to discriminate on
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  MVM x77                depth          41       1       0         0       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Saipa Pride            depth          41      10       7         7       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Saipa Pride            variation     214      64      52        48       pass   SAMPLE_SUFFICIENT
+  Saipa Quik             depth          41       5       3         3       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Saipa Quik             variation     214      56      40        38       pass   SAMPLE_SUFFICIENT
+  Saipa Saina            depth          41       9       4         4       FAIL   INVALID_ACQUISITION
+        ⚠ 100% share one body condition (intact) — the risk layer has nothing to discriminate on
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Saipa Saina            variation     214      46      30        29       pass   INSUFFICIENT_OBSERVATIONS
+  Saipa Tiba             depth          41      10       9         7       pass   INVALID_ACQUISITION
+        ⚠ the /car/<slug>-page-N route saturates at ~20 distinct listings per model (pride: 10,10,3,1,0,0 new per page). This arm CANNOT reach 30 by construction — a ceiling of the route, not of the market.
+  Saipa Tiba             variation     214      48      43        38       pass   SAMPLE_SUFFICIENT
+
+  outcome key
+  --------------------------------------------------------------------------
+    INVALID_ACQUISITION       the acquisition did not do what it claims — NOT a statement about the market
+    INSUFFICIENT_OBSERVATIONS not enough appraisal-eligible observations
+    INSUFFICIENT_VARIATION    enough observations, but they are too alike to fit
+    SAMPLE_SUFFICIENT         count and variation cleared — NOT an unlock; the estimand gate (D30) sits above this
+
+ARM INDEPENDENCE
+--------------------------------------------------------------
+  34 of 221 distinct listings appear in more than one arm (15% overlap).
+
+VERDICT (pooled across VALID arms, deduplicated)
+--------------------------------------------------------------
+  arm(s) excluded from pooling as INVALID_ACQUISITION: depth — their question is unanswerable by this route, which is a fact about the route and not about the market.
+  SAMPLE_SUFFICIENT: Saipa Pride, Saipa Quik, Saipa Tiba — count AND variation, under a valid acquisition.
+  This is a statement about the SAMPLE, not a decision to serve. The estimand preconditions (D30) are a higher gate and are evaluated separately below.
+
+STRATIFICATION  (variation is not representativeness)
+--------------------------------------------------------------------
+  model            elig  trims  top-trim    HHI  entropy   n_eff
+  Saipa Pride        48     17      12%   0.07     0.95    33.3
+  Saipa Quik         38     11      18%   0.12     0.92    23.6
+  Saipa Tiba         38      7      24%   0.19     0.90    18.1
+  Saipa Saina        29      6      31%   0.22     0.91    17.7
+
+  MEDIAN ASKING PRICE UNDER DIFFERENT SAMPLING WEIGHTS
+  ------------------------------------------------------------------
+  Saipa Pride      observed 0.54B   equal-trim 0.54B   drop-one 0.53–0.54B
+                   span 1.9% of the median
+  Saipa Quik       observed 1.15B   equal-trim 1.16B   drop-one 1.10–1.20B
+                   span 8.5% of the median
+  Saipa Tiba       observed 0.78B   equal-trim 0.84B   drop-one 0.75–0.82B
+                   span 11.5% of the median  ⚠
+  Saipa Saina      observed 1.15B   equal-trim 1.24B   drop-one 1.08–1.24B
+                   span 13.7% of the median  ⚠
+
+  These weightings are DIAGNOSTIC. None enters the estimator: a
+  valid design weight is 1/P(inclusion), and P(inclusion) is not
+  known — a trim's listing count reflects that page's ceiling at
+  least as much as its share of the market. See D29.
+
+  n_eff is NOT the eligible count. Pride reaches 48 eligible for
+  33.3 effective; Tiba 38 for 18.1. Both clear the count gate and
+  they are not in the same condition — which is what 30 is: a
+  safety floor, never a guarantee of precision or of coverage.
+
+  CONDITIONAL-SCOPE PRECONDITIONS (D29 (C))
+  ------------------------------------------------------------------
+  NOT SATISFIED — 55% of eligible listings sit in trims with 5+ observations
+      ⚠ only 55% of listings sit in trims with 5+ observations — the rest are priced by extrapolation from the pooled distribution, which is the assumption the conditional argument rules out
+      thin trims: MVM x22pro ie (1), Hyundai azera 6cylinder 2007 (1), Saipa Pride 131 ex (1), Saipa Pride 132 sx (1), Saipa Pride 151 sl (1), Saipa Pride 132 basic (1)
+      Failing these does not make the corpus useless, and it does not prove
+      the estimate is biased. It means the span above CANNOT be read as
+      precision: it is sensitivity to an assumed design, and with
+      P(inclusion) unknown there is no standing to call any one of those
+      designs the correct weighting.
+
+
+WHAT THE SAMPLE IS MADE OF
+--------------------------------------------------------------
+  seller signal        {'dealer': 19, 'unknown': 202}   (diagnostic only — D27)
+  off-target listings  7  ['BMW 2seriesactivetourer', 'BMW 3seriessedan', 'Hyundai azera', 'MVM x22pro', 'MVM x77', 'None None']
+    Category pages carry promoted cars from other models. They are
+    parsed correctly and grouped under their own make, so they
+    dilute nothing — but they inflate raw discovery counts, which
+    is why the per-model ladder is the number that matters.

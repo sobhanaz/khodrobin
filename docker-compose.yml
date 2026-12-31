@@ -1,16 +1,16 @@
-name: khodrobin
+name: nurbala
 
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-khodrobin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khodrobin}
-      POSTGRES_DB: ${POSTGRES_DB:-khodrobin}
+      POSTGRES_USER: ${POSTGRES_USER:-nurbala}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nurbala}
+      POSTGRES_DB: ${POSTGRES_DB:-nurbala}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-khodrobin}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nurbala}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -33,7 +33,7 @@ services:
   api:
     build: ./services/api
     environment:
-      KHODROBIN_ADDR: ":8080"
+      NURBALA_ADDR: ":8080"
     ports:
       - "8080:8080"
     depends_on:

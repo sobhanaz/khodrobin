@@ -46,7 +46,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 import details
-from politeness import USER_AGENT, HostLimiter
+from politeness import HostLimiter, polite_client
 from sources import bama, divar, hamrah, khodro45, sheypoor
 from warm_explanations import log, rank_for_warming
 
@@ -192,8 +192,7 @@ def enrich(index_path: pathlib.Path, out_path: pathlib.Path, limit: int,
 
     started = time.monotonic()
     ran_out = False
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30,
-                      follow_redirects=True) as client:
+    with polite_client() as client:
         for job in jobs:
             if time.monotonic() - started > budget_seconds:
                 ran_out = True

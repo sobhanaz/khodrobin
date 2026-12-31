@@ -16,11 +16,11 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-api
-  CRAWLER_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-crawler
-  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-web
-  AI_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-ai
-  AUTH_IMAGE: ghcr.io/${{ github.repository_owner }}/khodrobin-auth
+  IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-api
+  CRAWLER_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-crawler
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-web
+  AI_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-ai
+  AUTH_IMAGE: ghcr.io/${{ github.repository_owner }}/nurbala-auth
 
 jobs:
   build:
@@ -142,7 +142,7 @@ jobs:
           SMTP_PORT=${{ vars.SMTP_PORT }}
           SMTP_USER=${{ vars.SMTP_USER }}
           SMTP_FROM=${{ vars.SMTP_FROM }}
-          SMTP_FROM_NAME=خودروبین
+          SMTP_FROM_NAME=نوربالا
           SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
           ENVFILE
           chmod 600 .env
@@ -172,7 +172,7 @@ jobs:
             home=$(curl -s --max-time 15 "https://$HOST/" || true)
             search=$(curl -s --max-time 15 "https://$HOST/api/v1/search?q=%D9%BE%DA%98%D9%88&limit=1" || true)
 
-            home_ok=$(printf '%s' "$home" | grep -c 'خودروبین' || true)
+            home_ok=$(printf '%s' "$home" | grep -c 'نوربالا' || true)
             hits=$(printf '%s' "$search" | python3 -c 'import json,sys;print(json.load(sys.stdin)["result"]["total"])' 2>/dev/null || echo 0)
 
             if [ "$ready" = "200" ] && [ "$home_ok" -ge 1 ] && [ "$hits" -gt 0 ]; then

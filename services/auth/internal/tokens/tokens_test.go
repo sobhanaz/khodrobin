@@ -72,7 +72,7 @@ func TestFingerprintIsStableAndNotReversible(t *testing.T) {
 }
 
 func TestAccessTokenRoundTrip(t *testing.T) {
-	iss := NewIssuer("test-secret-value", "khodrobin")
+	iss := NewIssuer("test-secret-value", "nurbala")
 	now := time.Now()
 	raw, err := iss.Access(42, "a@b.co", true, false, now)
 	if err != nil {
@@ -88,7 +88,7 @@ func TestAccessTokenRoundTrip(t *testing.T) {
 }
 
 func TestExpiredTokenIsRejected(t *testing.T) {
-	iss := NewIssuer("test-secret-value", "khodrobin")
+	iss := NewIssuer("test-secret-value", "nurbala")
 	raw, _ := iss.Access(1, "a@b.co", true, false, time.Now().Add(-2*AccessTTL))
 	if _, err := iss.Parse(raw); err == nil {
 		t.Error("expired token accepted")
@@ -96,8 +96,8 @@ func TestExpiredTokenIsRejected(t *testing.T) {
 }
 
 func TestTokenSignedWithAnotherKeyIsRejected(t *testing.T) {
-	raw, _ := NewIssuer("attacker-key", "khodrobin").Access(1, "a@b.co", true, true, time.Now())
-	if _, err := NewIssuer("real-key", "khodrobin").Parse(raw); err == nil {
+	raw, _ := NewIssuer("attacker-key", "nurbala").Access(1, "a@b.co", true, true, time.Now())
+	if _, err := NewIssuer("real-key", "nurbala").Parse(raw); err == nil {
 		t.Error("token signed with a different key was accepted")
 	}
 }
@@ -107,14 +107,14 @@ func TestAlgNoneForgeryIsRejected(t *testing.T) {
 	// because Parse pins the accepted algorithms.
 	forged := "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0." +
 		"eyJ1aWQiOjEsImVtYWlsIjoiYUBiLmNvIiwiYWRtaW4iOnRydWUsImlzcyI6Imtob2Ryb2JpbiJ9."
-	if _, err := NewIssuer("real-key", "khodrobin").Parse(forged); err == nil {
+	if _, err := NewIssuer("real-key", "nurbala").Parse(forged); err == nil {
 		t.Error("alg=none token was accepted")
 	}
 }
 
 func TestTokenFromAnotherIssuerIsRejected(t *testing.T) {
 	raw, _ := NewIssuer("shared-key", "someone-else").Access(1, "a@b.co", true, true, time.Now())
-	if _, err := NewIssuer("shared-key", "khodrobin").Parse(raw); err == nil {
+	if _, err := NewIssuer("shared-key", "nurbala").Parse(raw); err == nil {
 		t.Error("token from another issuer was accepted")
 	}
 }

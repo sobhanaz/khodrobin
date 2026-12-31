@@ -18,7 +18,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/sobhanaz/khodrobin/api/internal/index"
+	"github.com/sobhanaz/nurbala/api/internal/index"
 )
 
 // ErrUnknown is returned for a URL this product cannot attribute to a source

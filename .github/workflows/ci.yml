@@ -119,7 +119,7 @@ jobs:
         working-directory: services/api
         run: |
           go build -o /tmp/api ./cmd/api
-          KHODROBIN_INDEX=data/index.json KHODROBIN_ADDR=:8080 /tmp/api &
+          NURBALA_INDEX=data/index.json NURBALA_ADDR=:8080 /tmp/api &
           for i in $(seq 1 30); do
             curl -sf http://localhost:8080/healthz >/dev/null && exit 0
             sleep 1
