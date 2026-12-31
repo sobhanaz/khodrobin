@@ -96,12 +96,6 @@ SUITES = [
     ("--  catalog", "tests/test_catalog.py",
      "the published runs in a database: their bytes come back, and only adds",
      (), "", ()),
-    ("--  deploy", "tests/test_deploy.py",
-     "the images and the server's files keep what the deploy rests on",
-     (), "", ()),
-    ("--  collection", "tests/test_collection.py",
-     "the queue, the worker, the bucket and the alerts do what they say",
-     (), "", ()),
 ]
 
 
@@ -211,7 +205,7 @@ def main(argv: list[str]) -> int:
               f"try: {', '.join(s[0].split()[-1] for s in SUITES)}")
         return 2
 
-    print(f"\n{BOLD}Nurbala test suite{OFF}  {DIM}python "
+    print(f"\n{BOLD}Nurbala engine suites{OFF}  {DIM}python "
           f"{sys.version.split()[0]}  {provenance()}{OFF}\n")
     total = failed = optional = 0
     outputs: list[tuple[str, str]] = []
@@ -349,8 +343,8 @@ _WORDS = ("zero one two three four five six seven eight nine ten eleven "
 
 def _readme_disagrees(full: int, reduced: int, n_suites: int,
                       n_without_extras: int) -> str:
-    """'' if README.md states this run's numbers, else what it says instead."""
-    readme = ROOT / "README.md"
+    """'' if docs/ENGINE.md states this run's numbers, else what it says instead."""
+    readme = ROOT / "docs" / "ENGINE.md"
     if not readme.exists():
         return ""                       # a tarball without it; not a fault
     body = readme.read_text(encoding="utf-8")
@@ -359,18 +353,18 @@ def _readme_disagrees(full: int, reduced: int, n_suites: int,
     for pat, which in _README_NUMBERS:
         m = pat.search(body)
         if not m:
-            wrong.append(f"README.md no longer states «{pat.pattern}»")
+            wrong.append(f"docs/ENGINE.md no longer states «{pat.pattern}»")
             continue
         if int(m.group(1)) != want[which]:
-            wrong.append(f"README.md says {m.group(1)} where the suites ran "
+            wrong.append(f"docs/ENGINE.md says {m.group(1)} where the suites ran "
                          f"{want[which]}")
         if which == "full" and m.lastindex == 2:
             said, n = m.group(2), n_suites
             if said != (_WORDS[n] if n < len(_WORDS) else str(n)):
-                wrong.append(f"README.md says «{said}» suites; it is {n}")
+                wrong.append(f"docs/ENGINE.md says «{said}» suites; it is {n}")
         if which == "reduced" and m.lastindex == 3:
             if (int(m.group(2)), int(m.group(3))) != (n_without_extras, n_suites):
-                wrong.append(f"README.md says {m.group(2)} of {m.group(3)} "
+                wrong.append(f"docs/ENGINE.md says {m.group(2)} of {m.group(3)} "
                              f"suite(s); it is {n_without_extras} of {n_suites}")
     return " · ".join(wrong)
 

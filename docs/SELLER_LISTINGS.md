@@ -184,7 +184,7 @@ commits, a delivery.
    tried by the owner on the owner's own number before anyone else's.
    *Built 2026-11-04:* Kavenegar, the plan's proposal (`webapp/api/sms.py`;
    contract suite, section 29), off until its key is set; the owner's steps
-   are [PHASE2_SETUP](PHASE2_SETUP.md).
+   are PHASE2_SETUP.
 
 The corpus guards stay as they are and gain one: no first-party listing, and
 no phone number, ever reaches `data/corpora/` or an answer of the decision

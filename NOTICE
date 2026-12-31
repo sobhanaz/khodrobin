@@ -1,13 +1,19 @@
-CARO
+NURBALA
+Copyright (c) 2026 Sobhan Azimzadeh
 Copyright (c) 2026 CARO contributors
 Licensed under the MIT License (see LICENSE).
+
+Nurbala is KhodroBin and CARO made one project. From CARO, under the MIT License:
+nurbala/ (its caro/), webapp/, tests/, scripts/, demo/, perf/, data/corpora/,
+data/derived/ and the documents in docs/ outside docs/market/. They have been
+renamed and changed since.
 
 --------------------------------------------------------------------------
 Third-party attribution
 --------------------------------------------------------------------------
 
-caro/ingest/persian.py
-caro/ingest/divar_car.py
+nurbala/ingest/persian.py
+nurbala/ingest/divar_car.py
 
   Adapted from SorinFlow (Tecso-Dev/SorinFlow-DaTA-mAmager), MIT License.
 
@@ -21,7 +27,7 @@ caro/ingest/divar_car.py
   session/OTP handling. CARO's ingest contract forbids emitting personal
   identifiers and forbids working around a block; porting those components
   would have contradicted invariants this project tests for. See the module
-  docstring in caro/ingest/divar_car.py.
+  docstring in nurbala/ingest/divar_car.py.
 
   The car domain model — make, model, trim, year, mileage, gearbox, fuel and
   body condition — is original to CARO. No property field transfers.

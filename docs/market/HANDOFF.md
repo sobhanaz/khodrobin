@@ -292,7 +292,7 @@ UPDATE users SET is_admin = TRUE WHERE email = 'sobhandevuk@gmail.com';
 > moment now comes first because the video needs it to exist.
 
 ### 1. The demo video — the only unmet rubric line
-Shot list is in [`docs/ROADMAP.md`](./docs/ROADMAP.md) §19. Everything it needs to show now exists. The strongest sequence, in order: one car across five marketplaces → the messy Persian query parsed → `make eval` in a terminal → the guard rejecting a real model output live.
+Shot list is in `docs/ROADMAP.md` §19. Everything it needs to show now exists. The strongest sequence, in order: one car across five marketplaces → the messy Persian query parsed → `make eval` in a terminal → the guard rejecting a real model output live.
 
 ### 2. Re-audit before recording
 Adversarial passes over the guard, the live UX, the data fixes, and the eval methodology. Every previous round found something real that self-review had missed.

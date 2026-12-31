@@ -24,29 +24,24 @@ cd webapp/web && npm install && npm run dev     # 127.0.0.1:3000
 `NURBALA_API` says otherwise, so client code writes `/api/...` in development
 and behind one origin in production alike.
 
-For production, both are images (`Dockerfile`, `webapp/web/Dockerfile`)
-behind one nginx, so the browser sees a single origin: `docker compose up
---build` runs them on a laptop, and the server runs `compose.vps.yml` per
-environment behind `compose.edge.yml` ([PHASE1_SETUP](../docs/PHASE1_SETUP.md)).
+For the whole site -- the market index, the accounts and the edge beside these two --
+`make up` at the repository root; the server runs `docker-compose.prod.yml`.
 
 ### Environment
 
 | variable | effect |
 | --- | --- |
 | `NURBALA_API` | where the client's `/api/*` rewrite points. Read at **build** time, so a change needs a rebuild, not a restart. |
-| `NURBALA_ADMIN_TOKEN` | opens `/admin`. **Unset means the inbox opens for nobody** — that is the safe state, not a misconfiguration to route around. |
+| `NURBALA_ADMIN_TOKEN` | opens `/operator`, where sellers' listings are reviewed. **Unset means the inbox opens for nobody** — that is the safe state, not a misconfiguration to route around. |
 | `NURBALA_INBOX` | `off` switches the contact inbox off: no form is drawn, and `POST /api/contact` answers 503 and names GitHub Issues. **Set it wherever the disk does not keep what is written** — a serverless function, a container without a volume. Unset, messages are appended to `data/inbox/messages.jsonl`, and a write that fails anyway is the same 503: never a reference for a message that was not kept. |
+| `NURBALA_LIVE` | the file a crawl writes, read as the run `live` and again whenever it changes; the image's own snapshot until the first crawl has written it. |
 | `NURBALA_RUN` | which corpus the API serves, by run id. Unset means `webapp.api.corpus.DEFAULT_RUN`. **Set it and get it wrong and the site serves nothing** — see below; that is the point of setting it. |
 | `NURBALA_CORPORA` | where corpora are read from. For pointing the reader at a directory a test controls, and for nothing else. |
 | `NURBALA_CATALOG_URL` | serve the published runs from the catalog, `sqlite:///<path>` or `postgresql://...`, loaded by `scripts/catalog_load.py` (docs/SERVICES.md). Unset, the files are read. **Set and unable to serve the run, the site serves nothing** (`CATALOG_UNAVAILABLE`), asked again every 30 s. |
 | `NURBALA_SMS_PROVIDER` | who sends a seller's login code: `kavenegar`, or `fake` on a laptop's SQLite store only (`webapp/api/sms.py`). Unset, the login is off. |
 | `NURBALA_SMS_KAVENEGAR_KEY`, `_TEMPLATE`, `_SENDER` | Kavenegar's API key, the one-time-code template the code goes by (its `%token` is the six digits), and the line an ordinary message goes from when no template is set. The key is typed into the server's env file and nowhere else (docs/PHASE2_SETUP.md). |
-| `NURBALA_WORKER_TOKEN` | what the server knows the collection worker by: `POST /api/worker/runs` takes a run's record with it (`webapp/api/collection.py`, docs/PHASE3_SETUP.md). Unset, the records are off, 503 `RUNS_OFF`. |
-| `NURBALA_OPS_URL` | where the records are kept, and the alerts read them (`nurbala/runs.py`): `sqlite:///...` or `postgresql://...`; on the server, the environment's Postgres. |
-| `NURBALA_ALERT_EXPECT`, `NURBALA_ALERT_TELEGRAM_TOKEN`, `_CHAT` | the alerts' role (`webapp/alerts.py`): the runs expected each day, `source@HH:MM` in Tehran, and the Telegram bot and chat they are said to. Without the bot, they go to the log. |
 | `NURBALA_EDGE_TTL` | how long, in seconds, a shared cache may keep `/api/models`, `/api/model` and `/api/corpus` (`webapp/api/edge.py`); 300 when unset or not a number. |
 | `NURBALA_TURNSTILE_SECRET` | Turnstile's secret: with it, the seller's code request and the contact form ask for the widget's token and Cloudflare is asked whether it is good (`webapp/api/turnstile.py`). Unset, nothing is asked. The site draws the widget where `NEXT_PUBLIC_TURNSTILE_SITE_KEY` was set at build. |
-| `NURBALA_CF_API_TOKEN`, `NURBALA_CF_ZONE_ID`, `NURBALA_SITE_HOST` | the edge purge's (`scripts/edge_purge.py`, run by the server's pull): a Cloudflare token with Zone → Cache Purge, the zone, and the host purged. |
 | `NURBALA_BUILD` | the commit the process was built from, which `/api/health` names; the API's image sets it at build time, and a deploy waits until it names the new commit (`scripts/deploy_wait.py`). Unset, health says `null`. |
 | `NURBALA_API_PORT` | the port the image's `api` role listens on inside its container, 8000 by default (`webapp/role.py`). |
 | `NURBALA_FORWARDED_ALLOW_IPS` | the addresses whose `X-Forwarded-*` headers uvicorn believes, for the image's `api` role. Unset, none: on the server the edge sets `X-Forwarded-For` and the API reads it under `NURBALA_TRUST_PROXY=1`. |
@@ -71,51 +66,6 @@ python3 -m venv .venv                      # apt install python3.X-venv if this 
 ```
 
 `.venv/` is already in `.gitignore`.
-
-## Deploying on Vercel
-
-`vercel.json` at the repository root makes one Vercel project of two
-services on one domain: the site from `webapp/web`, and the API from the
-repository root, so that its function carries `nurbala/` and `data/corpora/`.
-It needs nothing under `tests/`: the SYNTHETIC fallback is built by
-`nurbala/synthetic.py`. `/api/*` goes to the API and everything else to the
-site. The API sees the original path, so its routes are the ones above, and
-the site's own `/api` rewrite is never reached: `NURBALA_API` is not needed
-there.
-
-Services is in beta on Vercel and may need enabling for the account. Then:
-
-1. import the repository as one project, with the root directory left at the
-   repository root, where `vercel.json` is;
-2. set `NURBALA_INBOX=off`, so the contact page shows GitHub Issues instead of a
-   form. Left unset, the form is drawn and every message is refused with a
-   503, because a function's disk does not keep what is written;
-3. leave `NURBALA_RUN` unset to serve run16, and `NURBALA_ADMIN_TOKEN` unset — with
-   the inbox off there is nothing for it to open;
-4. deploy a preview, and look at `/`, `/search`, `/car/bama:q571duyy`,
-   `/compare` and `/api/listing/bama:q571duyy` before promoting it.
-
-The API installs numpy and `webapp/requirements.txt` through the service's
-`installCommand`, which keeps fastapi out of the package's dependencies.
-`vercel dev` does not start the API service — it installs from
-`pyproject.toml` and ignores that command — so for local work use the two
-terminals above.
-
-Measured before this was written, with Vercel CLI 60.1.3 and `vercel build`
-on the tree: both services build; the API function is 97 MB of a 500 MB
-limit; served from those files alone it answers the listing and contact
-endpoints, switches the inbox off with `NURBALA_INBOX=off`, and refuses a message
-with 503 when it cannot write. What the first real deployment showed, page by
-page, and the region its function runs in, iad1, are in D64
-(docs/DECISIONS.md).
-
-Cold start was measured once, on 2026-09-27, from one machine, straight
-after a deploy, each request on a new connection: the API's first answer came
-in 1.40 s to its first byte, the five after it in 0.82 to 1.29 s, and a
-static page, which never reaches the API, in 1.27 s. Whatever the first
-answer paid for starting is not distinguishable from the network at that
-resolution: it was 0.40 s slower than the median of the five that followed,
-and those five spread over 0.46 s.
 
 ## Why the requirements file is separate
 

@@ -712,7 +712,7 @@ check(f"  and /about says «{_want}» in both places it names the count",
 # The README's layout names the range too, and had no check: it said D1-D64
 # for nine decisions after D64, until it was read for something else.
 _range = re.search(r"DECISIONS \(D1-D(\d+)\)",
-                   (ROOT / "README.md").read_text(encoding="utf-8"))
+                   (ROOT / "docs" / "ENGINE.md").read_text(encoding="utf-8"))
 check(f"  and README's layout names the same range, D1-D{max(_decisions)}",
       bool(_range) and int(_range.group(1)) == max(_decisions),
       f"README says {'D1-D' + _range.group(1) if _range else 'no range'}")
@@ -725,7 +725,7 @@ check(f"  and README's layout names the same range, D1-D{max(_decisions)}",
 import importlib.util                                                 # noqa: E402
 import json                                                           # noqa: E402
 
-_README_TEXT = (ROOT / "README.md").read_text(encoding="utf-8")
+_README_TEXT = (ROOT / "docs" / "ENGINE.md").read_text(encoding="utf-8")
 _RC_SCRIPT = ROOT / "scripts" / "readme_charts.py"
 _rc_stale, _rc_drawn = ["(no scripts/readme_charts.py)"], []
 if _RC_SCRIPT.is_file():
@@ -740,7 +740,7 @@ check("RC1: every chart in docs/readme is what scripts/readme_charts.py draws fr
 
 _rc_missing = [n for n in ("runs", "pride", "held-back")
                if not re.search(r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" '
-                                rf'srcset="docs/readme/{n}-dark\.svg">\s*<img src="docs/readme/{n}-light\.svg"',
+                                rf'srcset="readme/{n}-dark\.svg">\s*<img src="readme/{n}-light\.svg"',
                                 _README_TEXT)]
 check("RC2: the README shows each chart in both schemes -- the light file as the image, the dark "
       "one as its dark-scheme source",

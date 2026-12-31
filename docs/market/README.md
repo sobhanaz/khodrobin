@@ -24,10 +24,10 @@ The five lines of Torob's brief map onto the modules:
 
 | Challenge line | Module | Status |
 |---|---|---|
-| `crawl offers` | [`services/crawler/sources/`](./services/crawler/sources) | ✅ 5 sources, plain HTTP, every 3h |
-| `normalize messy data` | [`normalize.py`](./services/crawler/normalize.py) · [`plausibility.py`](./services/crawler/plausibility.py) | ✅ units, year systems, contradiction flags |
-| `rank by user intent` | [`services/api/internal/search`](./services/api/internal/search) | ✅ 4 modes, transparent score breakdown |
-| `explain the best choice` | [`services/ai/`](./services/ai) | ✅ live, five-axis hallucination guard |
+| `crawl offers` | `services/crawler/sources/` | ✅ 5 sources, plain HTTP, every 3h |
+| `normalize messy data` | `normalize.py` · `plausibility.py` | ✅ units, year systems, contradiction flags |
+| `rank by user intent` | `services/api/internal/search` | ✅ 4 modes, transparent score breakdown |
+| `explain the best choice` | `services/ai/` | ✅ live, five-axis hallucination guard |
 | `ship demo.mp4` | — | 🚧 the remaining piece |
 
 ---
@@ -271,7 +271,7 @@ cd services/web && NUXT_API_BASE=https://khodrobin.noxioai.com \
   NUXT_PUBLIC_API_BASE=https://khodrobin.noxioai.com PORT=3131 node .output/server/index.mjs
 ```
 
-A seed snapshot ships in [`data/seed/`](./data/seed) so the demo works even when a source blocks us. In production the crawler re-runs every 3 hours and the API hot-reloads the new index without a restart.
+A seed snapshot ships in `data/seed/` so the demo works even when a source blocks us. In production the crawler re-runs every 3 hours and the API hot-reloads the new index without a restart.
 
 **Tests:** 50 crawler · 33 AI guard · 4 Go `auth` packages (with `-race`) · 4 Go `api` packages. All gated in CI along with the eval thresholds and a Caddyfile validation.
 
@@ -287,7 +287,7 @@ The submitted URL is never behind Vercel or Firebase: both are unreachable from 
 
 - [`DECISIONS.md`](./DECISIONS.md) — every decision as context → options → choice → trade-off accepted
 - [`HANDOFF.md`](./HANDOFF.md) — current state, live numbers, what is next
-- [`docs/ROADMAP.md`](./docs/ROADMAP.md) — system design through scaling, the video shot list
+- `docs/ROADMAP.md` — system design through scaling, the video shot list
 
 ## License
 

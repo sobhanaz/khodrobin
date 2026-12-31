@@ -212,7 +212,7 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
   Vercel API service is gone.
 - **Reopens:** D64 (where the API runs).
 - **As built** (sahandmusanezhad/caro#18; the owner's steps are
-  [PHASE1_SETUP](PHASE1_SETUP.md)). Four points changed where the plan would
+  PHASE1_SETUP). Four points changed where the plan would
   have been wrong:
   - **The site moves with the API.** With the site on Vercel and its `/api/*`
     rewritten to the server, every API request would arrive from Vercel's
@@ -264,7 +264,7 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
 - **Waits on the owner:** the driver, the provider.
 - **Risk:** Neon unreachable from Iran → Postgres in Compose on the VPS.
 - **As built** (sahandmusanezhad/caro#19; the owner's steps are
-  [PHASE2_SETUP](PHASE2_SETUP.md)):
+  PHASE2_SETUP):
   - **The projection runs at deploy.** «Promotion writing into the catalog»
     became catalog-load, run by every environment before its API starts
     (phase 1): a corpus is still promoted on the owner's machine and merged
@@ -311,7 +311,7 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
   machine → on a worker the owner controls). **Waits on the owner** for the
   second: until then the worker runs on the owner's machine.
 - **As built** (sahandmusanezhad/caro#20; the owner's steps are
-  [PHASE3_SETUP](PHASE3_SETUP.md)):
+  PHASE3_SETUP):
   - **The queue is where the worker is.** The worker runs on the owner's
     machine, or later a server in Iran, and phase 0's probe found the
     server unreachable from Iran but through Cloudflare, which carries a
@@ -350,7 +350,7 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
   other than the corpus being served.
 - **Reopens:** D47 (no cache — at the edge only, keyed as D47 requires).
 - **As built** (sahandmusanezhad/caro#21; the owner's steps are
-  [PHASE4_SETUP](PHASE4_SETUP.md)):
+  PHASE4_SETUP):
   - **The key is the address, and the corpus is checked by its digest.**
     Cloudflare's free plan keys its cache by the address and cannot add a
     header to the key, so a kept answer is bounded instead: five minutes
@@ -418,7 +418,7 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
 - **Reopens:** D64 (the site as a Vercel service). (Proposed as the public
   site on Nuxt with Next.js retired; see «What the review changed».)
 - **As built** (sahandmusanezhad/caro#23; the owner's steps are
-  [PHASE6_SETUP](PHASE6_SETUP.md)):
+  PHASE6_SETUP):
   - **The image and its place were phase 1's.** The site moved with the API
     in phase 1, so that every request reaches the API from the address
     Cloudflare names; its standalone image, nginx in front of both and the
@@ -457,8 +457,8 @@ not yet behind Cloudflare and no alert has been seen to reach Telegram.
   written.
 - **Reopens:** D56 — only if the measurements say so.
 - **As built** (sahandmusanezhad/caro#25; the owner's steps are
-  [PHASE7_SETUP](PHASE7_SETUP.md); [SLO](SLO.md),
-  [D56_REVIEW](D56_REVIEW.md)):
+  PHASE7_SETUP; SLO,
+  D56_REVIEW):
   - **Prometheus's text, not OpenTelemetry.** The API counts its own
     answers at `/metrics`, by route template, and Grafana Alloy on the
     server reads it every 30 s and writes it to Grafana Cloud. Nothing is

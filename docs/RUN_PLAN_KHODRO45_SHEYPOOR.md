@@ -7,7 +7,7 @@ built offline against the shapes the probe printed and nothing else
 (`nurbala/ingest/khodro45.py`, `nurbala/ingest/sheypoor.py`). A prediction that turns
 out wrong is reported as wrong, with its number; this file is not edited after
 the reads, and what they show goes in the next D-entry
-([WORKING_AGREEMENT](WORKING_AGREEMENT.md)). The runs are the owner's: a
+(WORKING_AGREEMENT). The runs are the owner's: a
 session does not start a request to a source.
 
 ## Step 0 — offline, on the pages already saved (no request at all)

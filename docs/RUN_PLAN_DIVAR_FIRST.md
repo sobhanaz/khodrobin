@@ -4,7 +4,7 @@ Written 2026-10-29, **before the run**, from what one saved page showed
 (`first_run.py --page`, 2026-10-26: 24 of 24 listings read). A prediction that
 turns out wrong is reported as wrong, with its number; this file is not edited
 after the run, and what the run shows goes in the next D-entry
-([WORKING_AGREEMENT](WORKING_AGREEMENT.md)). The run is the owner's: a session
+(WORKING_AGREEMENT). The run is the owner's: a session
 does not start a request to a source.
 
 The point of this run is **not volume.** It answers one question: does the

@@ -30,7 +30,7 @@ Read from the two: one process answers about 450 searches a second here,
 and adding users past that adds waiting, not answers -- a hundred users wait
 on average 229 ms, which is a hundred over 436 a second, as a queue would.
 Its memory stayed at 63 MB. The server's own runs, on staging, are the
-owner's ([PHASE4_SETUP](PHASE4_SETUP.md), step 4); phase 7 runs the same
+owner's (PHASE4_SETUP, step 4); phase 7 runs the same
 script at ten times the target there, and says whether one server still
 holds it.
 
@@ -44,7 +44,7 @@ row above is that run in the sandbox: one process held it, 0 failures in
 26,188 and p95 278 ms, under the 300 ms target, at 436 answers a second.
 Its p50 of 225 ms is a queue's wait, not work: a search is a few
 milliseconds of it. Whether the server's two shared cores hold the same is
-the server's run ([PHASE7_SETUP](PHASE7_SETUP.md)), and it is the question
+the server's run (PHASE7_SETUP), and it is the question
 Kubernetes would answer. One server that holds it needs no orchestrator.
 
 ## The hot path
@@ -73,4 +73,4 @@ between them they are most of what is left. They are rewritten when a
 server's run says the search needs the time: until then the target holds
 with room to spare.
 
-D56's stages, the collection's side, are in [D56_REVIEW](D56_REVIEW.md).
+D56's stages, the collection's side, are in D56_REVIEW.

@@ -179,5 +179,11 @@ jobs:
       - name: Every key route, at a desk and on a phone, light and dark
         working-directory: webapp/web
         run: NURBALA_SITE=http://localhost:8088 node e2e/routes.mjs
+      - name: An account, from sign-up to sign-out
+        working-directory: webapp/web
+        env:
+          NURBALA_SITE: http://localhost:8088
+          NURBALA_VERIFY: docker compose -f ../../docker-compose.yml exec -T postgres psql -q -U nurbala -c "update users set verified_at = now() where email = '$1'"
+        run: node e2e/accounts.mjs
       - if: failure()
         run: docker compose logs --tail=80

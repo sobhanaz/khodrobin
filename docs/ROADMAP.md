@@ -5,11 +5,11 @@ is true now, where it was recorded, who does it, what has to come first, and
 what closes it. An open item goes into code only after it has been measured:
 the predictions are written first, the measurement is run, the owner decides
 on it, and the change goes in, in its own commit
-([WORKING_AGREEMENT](WORKING_AGREEMENT.md)).
+(WORKING_AGREEMENT).
 
 Last revised 2026-11-25.
 
-Who does what ([WORKING_AGREEMENT](WORKING_AGREEMENT.md), «Who works on it»):
+Who does what (WORKING_AGREEMENT, «Who works on it»):
 
 - **The owner** starts every live request to a source, on the owner's own
   machine; makes every choice of technology, of a rule about Persian, and of
@@ -19,7 +19,7 @@ Who does what ([WORKING_AGREEMENT](WORKING_AGREEMENT.md), «Who works on it»):
   under the epic #2 there. nurbala is on the owner's account alone since
   2026-11-21, the owner's choice (D120): the open ones are made again in this
   repository's Issues before the owner deletes `Tecso-Dev/caro`
-  ([LEAVING_TECSO](LEAVING_TECSO.md)).
+  (LEAVING_TECSO).
 - **The deploy holder** owns the Vercel project and makes every change there
   (D78) until phase 6 of the platform track retires it.
 - **A session** measures, builds what the owner has chosen, commits under the
@@ -37,7 +37,7 @@ intent → explain the best choice**.
 | normalize messy data | ✅ **built.** Persian numerals and amount words, toman and rial, mileage, Jalali and Gregorian years, make/model aliases, trim, gearbox, fuel, colour, body condition from free text, and the province. |
 | rank by user intent | ⚠️ **built, not served on real data.** `nurbala/ranking.py` parses Persian intent, filters, relaxes and scores. No estimator has cleared the acceptance gate on a real corpus (D43), so the site shows evidence, not a ranking. |
 | explain the best choice | ✅ **built.** |
-| deployed | ⚠️ **at `b9f9090`, not at `main`.** https://caro-rho.vercel.app — one Vercel project of two services (D64) — served `b9f9090`, #42's merge, when CI read it on 2026-11-20 (D110, D118); it is built from `Tecso-Dev/caro`, to which nothing is pushed since the owner's choice of 2026-11-21 (D119), so no merge since reaches it ([DELIVERY](DELIVERY.md)); see «Deploying» below. |
+| deployed | ⚠️ **at `b9f9090`, not at `main`.** https://caro-rho.vercel.app — one Vercel project of two services (D64) — served `b9f9090`, #42's merge, when CI read it on 2026-11-20 (D110, D118); it is built from `Tecso-Dev/caro`, to which nothing is pushed since the owner's choice of 2026-11-21 (D119), so no merge since reaches it (DELIVERY); see «Deploying» below. |
 
 ## The order of work
 
@@ -56,17 +56,17 @@ an item says so.
   the owner closed phase 0 on 2026-11-03 (D99): `main` protected and the
   two environments; the error reports' DSN set for the API and the site;
   `caro.noxioai.com` behind Cloudflare; UptimeRobot alerting to Telegram.
-  The owner, every step written down in [PHASE0_SETUP](PHASE0_SETUP.md).
+  The owner, every step written down in PHASE0_SETUP.
   Every merge since D84 has its entry, D85 to D106 and D109 to D148, and
   the owner's two decisions after phase 7 theirs, D107 and D108.
 - **Phases 1 to 7 built, merged and closed** on 2026-11-07 (this
   repository's pull requests #18 to #23 and #25; #24, the repository's side
   of Vercel's retirement, waits as a draft): phase 5 on its conditions
   (D104), the others by the owner's choice (D100 to D103, D105, D106), their
-  steps carried to `Tecso-Dev/caro` #12. What is left is the owner's, every step written down in [PHASE1_SETUP](PHASE1_SETUP.md),
-  [PHASE2_SETUP](PHASE2_SETUP.md), [PHASE3_SETUP](PHASE3_SETUP.md),
-  [PHASE4_SETUP](PHASE4_SETUP.md), [PHASE6_SETUP](PHASE6_SETUP.md) and
-  [PHASE7_SETUP](PHASE7_SETUP.md): the server at Hetzner, staging, the first
+  steps carried to `Tecso-Dev/caro` #12. What is left is the owner's, every step written down in PHASE1_SETUP,
+  PHASE2_SETUP, PHASE3_SETUP,
+  PHASE4_SETUP, PHASE6_SETUP and
+  PHASE7_SETUP: the server at Hetzner, staging, the first
   release, the switch from Vercel, an SMS account with its template, the R2
   bucket, the alerts' bot, the worker on the owner's machine, the cache
   rule, the purge's token, Turnstile's widget, the Vercel project deleted by
@@ -84,14 +84,14 @@ an item says so.
   accounts.
 - **Nothing pushed to `Tecso-Dev/caro`** since 2026-11-21, the owner's
   choice, for good (D119): the work is pushed to `sahandmusanezhad/caro` alone, and
-  the images workflow's job `deliver` is gone ([DELIVERY](DELIVERY.md)). Its
+  the images workflow's job `deliver` is gone (DELIVERY). Its
   `main` stays at `b9f9090`, #42's merge, the last commit it was given, on
   2026-11-20. Before, the owner brought it to the merges with
   `tecso-release.sh`: from `1940296` to `7ee3256`, #25's merge, on
   2026-11-07 (D100), to `2f345dd` the same day (D107), and to `4273047`,
   #28's merge, on 2026-11-18 (D109); then CI did, by the owner's deploy key,
   from `7585632`, #32's merge, on 2026-11-19 (D110), to `b9f9090`. Left, the
-  owner's: [LEAVING_TECSO](LEAVING_TECSO.md)'s five steps, the owner's
+  owner's: LEAVING_TECSO's five steps, the owner's
   choice of the same day that nurbala is on the owner's account alone (D120) --
   Issues on here, a check that this repository is not deleted with it, a
   full copy, its open issues made here (`scripts/move_issues.py`), and
@@ -240,7 +240,7 @@ an item says so.
 
 Each phase is one issue in `Tecso-Dev/caro` — the issue numbers below are
 that repository's, until its open issues are made again here and the
-numbers they get here replace them ([LEAVING_TECSO](LEAVING_TECSO.md)) — and a phase starts when the one before it is closed, and never before the owner has made the decisions it
+numbers they get here replace them (LEAVING_TECSO) — and a phase starts when the one before it is closed, and never before the owner has made the decisions it
 names. Durations are for two people part-time.
 
 0. **Foundation and governance** (issue #3; a week; both). **Closed** on
@@ -255,7 +255,7 @@ names. Durations are for two people part-time.
    Vercel, GitHub, its registry and Neon every time -- after which the owner
    chose Hetzner reached only through Cloudflare, Postgres beside the API
    (REARCHITECTURE, phase 0). Carried, all of it in the owner's accounts and
-   every step written down in [PHASE0_SETUP](PHASE0_SETUP.md): branch
+   every step written down in PHASE0_SETUP: branch
    protection on `main` and the `staging` and `production` environments;
    Sentry's DSN set for the API and the site; `caro.noxioai.com` proxied
    through Cloudflare (WAF, a first rate limit on `/api/*`, `/api/*` not
@@ -271,7 +271,7 @@ names. Durations are for two people part-time.
    merge into `main` and `:production` on a tag, pulled by the server every
    minute. The site moves to the server with the API, not after it
    (REARCHITECTURE, phase 1, «As built»). Left, every step in
-   [PHASE1_SETUP](PHASE1_SETUP.md): the server, its certificate and its
+   PHASE1_SETUP: the server, its certificate and its
    settings, the images made public, staging, the first release tag, and the
    switch of `caro.noxioai.com` from Vercel to the server. Reopens D64.
 2. **The data layer and the seller listings** (issue #5; about two weeks;
@@ -285,7 +285,7 @@ names. Durations are for two people part-time.
    into the catalog at every deploy and production served from it, which
    phase 1 built. The per-model summaries wait for phase 7's measurement
    (REARCHITECTURE, phase 2, «As built»). Left, every step in
-   [PHASE2_SETUP](PHASE2_SETUP.md): an SMS account and its template, and the
+   PHASE2_SETUP: an SMS account and its template, and the
    seller listings switched on in staging, tried on the owner's own number,
    then in production. **Waits on the owner:** the provider's account.
 3. **The queue and the collection worker** (issue #6; about two weeks; both).
@@ -304,7 +304,7 @@ names. Durations are for two people part-time.
    owner's own arguments each day; the bucket, R2 by S3's protocol; the
    records, posted to the server through Cloudflare; the alerts, said by the
    server to Telegram; `compose.worker.yml`. Left, every step in
-   [PHASE3_SETUP](PHASE3_SETUP.md): the bucket, the worker's token and the
+   PHASE3_SETUP: the bucket, the worker's token and the
    bot on the server, the worker on the owner's machine, and seven days of
    runs. **Waits on the owner:** the R2 bucket and the bot.
 4. **The edge** (issue #7; about a week; Sobhan). **Closed** on 2026-11-07
@@ -319,7 +319,7 @@ names. Durations are for two people part-time.
    health names that digest; the purge after a deploy that changed the
    runs; Turnstile on the code request and the contact form, off without
    its keys; the baseline and its target ([PERF](PERF.md)); the site
-   check's `edge` line. Left, every step in [PHASE4_SETUP](PHASE4_SETUP.md):
+   check's `edge` line. Left, every step in PHASE4_SETUP:
    the cache rule, the purge's token, Turnstile's widget, and the baseline
    on the server. The limits stay the one process's until traffic says what
    to tune them to.
@@ -345,7 +345,7 @@ names. Durations are for two people part-time.
    listings; the read after each deploy failing unless Cloudflare served the
    environment and Vercel did not; the repository's side of the retirement
    in a draft pull request, `phase6-vercel-gone`, to merge once the project
-   is deleted. Left, every step in [PHASE6_SETUP](PHASE6_SETUP.md): the site
+   is deleted. Left, every step in PHASE6_SETUP: the site
    served from the server, a week of it, and the Vercel project deleted by
    its holder.
 7. **Observability, scale, and the D56 review** (issue #9; about two weeks;
@@ -357,11 +357,11 @@ names. Durations are for two people part-time.
    inside the decision core, and on Kubernetes — whether one VPS still holds
    ten times the target — each its own D-entry. **Built** (this repository's
    pull request #25): `/metrics` and Alloy writing it to Grafana Cloud; the
-   SLOs and the whole alert catalogue ([SLO](SLO.md)), the new alerts tested
+   SLOs and the whole alert catalogue (SLO), the new alerts tested
    in CI; the dashboard; a hundred users held in the sandbox; the hot path
    timed and its largest part of Nurbala's own made a tenth of its cost; D56's
-   stages measured, none a bottleneck ([D56_REVIEW](D56_REVIEW.md)). Left,
-   every step in [PHASE7_SETUP](PHASE7_SETUP.md): the stack, the collector
+   stages measured, none a bottleneck (D56_REVIEW). Left,
+   every step in PHASE7_SETUP: the stack, the collector
    on the server, the dashboard and the alerts loaded, the hundred users on
    the server, and D56's first two conditions from the owner's data.
 
@@ -966,7 +966,7 @@ names. Durations are for two people part-time.
    it, by the owner's deploy key; the first was `7585632`, read on the site
    about a minute after the push on 2026-11-19 (D110), and the last
    `b9f9090`, #42's merge, on 2026-11-20. The owner chose on 2026-11-21 that
-   nothing is pushed to `Tecso-Dev/caro` any more (D119, [DELIVERY](DELIVERY.md)):
+   nothing is pushed to `Tecso-Dev/caro` any more (D119, DELIVERY):
    the site stays at `b9f9090` until the server serves it. Checked
    there on 2026-10-25 (D84):
    the contact page has its inbox off and links to the repository's Issues
@@ -1001,7 +1001,7 @@ names. Durations are for two people part-time.
    merge changed. What was read goes into the next D-entry. From 2026-11-19
    to 2026-11-20 the images workflow's job `deliver` read Vercel's site after
    each merge; since nothing is pushed to `Tecso-Dev/caro`, that site runs
-   `main` no more, and the job is gone (D119, [DELIVERY](DELIVERY.md)). The next
+   `main` no more, and the job is gone (D119, DELIVERY). The next
    read of a site after a merge is the job `reached`'s, once
    `NURBALA_STAGING_URL` names the server's staging.
 3. **The dependencies, every week.** `audit.yml`, the owner's choice of
